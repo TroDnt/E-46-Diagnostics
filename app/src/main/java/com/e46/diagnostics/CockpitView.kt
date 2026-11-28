@@ -170,29 +170,36 @@ class CockpitView(context: Context): View(context) {
   card(c,244f,177f,114f,87f,"Дроссель","Дроссель","throttle",true)
   card(c,2f,272f,175f,79f,"Воздух","Темп. воздуха","air")
   card(c,184f,272f,174f,79f,"Давление","Давление во впуске","pressure")
+  // Reference-style fuel trims: independent framed table beneath its title.
   rr(c,2f,359f,356f,180f,13f)
-  glyph(c,"fuel",14f,373f,25f)
+  glyph(c,"fuel",14f,372f,26f)
   fittedText(c,"Топливные коррекции",47f,392f,273f,19f,ink,true)
-  // Information symbol, matching the fuel-correction section in the reference.
   arc(c,337f,382f,10f,0f,360f,ink,1.5f)
   text(c,"i",337f,387f,13f,ink,true,true)
-  line(c,10f,407f,349f,407f,0xff6c3e1a.toInt(),1f)
-  for(i in 0..1){val y=413f+i*62f;val group=if(i==0)"1–3" else "4–6"
-   text(c,"Цилиндры "+group,12f,y+36f,14f,ink,true)
-   line(c,123f,y+7f,123f,y+57f,0xff5b361b.toInt(),1f)
-   line(c,237f,y+7f,237f,y+57f,0xff5b361b.toInt(),1f)
-   for(j in 0..1){val key=(if(j==0)"Краткосрочная " else "Долгосрочная ")+group;val v=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—";val x=if(j==0)180f else 295f
+  // Inset black panel, fine bronze columns, no competing bright orange blocks.
+  color(0xff070504.toInt());c.drawRoundRect(4f,406f,356f,535f,10f,10f,p)
+  color(0xff704020.toInt());p.style=Paint.Style.STROKE;p.strokeWidth=0.9f
+  c.drawRoundRect(4.5f,406.5f,355.5f,535f,10f,10f,p);p.style=Paint.Style.FILL
+  line(c,12f,471f,348f,471f,0xff75401d.toInt(),0.9f)
+  for(i in 0..1){
+   val y=409f+i*64f
+   val group=if(i==0)"1–3" else "4–6"
+   fittedText(c,"Цилиндры "+group,17f,y+41f,102f,14f,ink,true)
+   line(c,120f,y+5f,120f,y+57f,0xff63391e.toInt(),0.8f)
+   line(c,239f,y+5f,239f,y+57f,0xff63391e.toInt(),0.8f)
+   for(j in 0..1){
+    val key=(if(j==0)"Краткосрочная " else "Долгосрочная ")+group
+    val v=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—"
+    val x=if(j==0)179f else 298f
     val caption=if(j==0)"Краткосрочная (STFT)" else "Долгосрочная (LTFT)"
     color(soft);p.typeface=Typeface.create("sans-serif",Typeface.NORMAL);p.textSize=10f
-    while(p.textSize>7f && p.measureText(caption)>105f)p.textSize-=0.5f
+    while(p.textSize>7f && p.measureText(caption)>109f)p.textSize-=0.5f
     p.textAlign=Paint.Align.CENTER;c.drawText(caption,x,y+20f,p)
     color(if(v=="—")ink else trimColor(v));p.typeface=Typeface.create("sans-serif",Typeface.BOLD);p.textSize=21f
-    while(p.textSize>12f && p.measureText(v)>105f)p.textSize-=0.5f
-    p.textAlign=Paint.Align.CENTER;c.drawText(v,x,y+46f,p)
+    while(p.textSize>12f && p.measureText(v)>109f)p.textSize-=0.5f
+    p.textAlign=Paint.Align.CENTER;c.drawText(v,x,y+45f,p)
    }
-   if(i==0)line(c,10f,475f,350f,475f,0xff5b361b.toInt(),1f)
   }
-  
   c.restore()
  }
 }
