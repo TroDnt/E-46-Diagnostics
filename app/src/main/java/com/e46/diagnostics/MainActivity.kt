@@ -38,16 +38,16 @@ class MainActivity : Activity() {
  val root=panel().apply{setBackgroundColor(0xff101820.toInt());setPadding(dp(12),dp(12),dp(12),dp(8))}
  setContentView(root)
  root.setOnApplyWindowInsetsListener { view, insets -> val navBottom=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else insets.systemWindowInsetBottom;view.setPadding(dp(12),dp(12),dp(12),navBottom+dp(12));insets }
- root.addView(label("BMW E46 • 320i",24f))
- status=label("Не подключено",14f,0xff65d99a.toInt());root.addView(status)
+ root.addView(label("BMW E46  •  320i",25f,0xfff0f6ff.toInt()))
+ status=label("●  Адаптер не подключён",14f,0xff65d99a.toInt());root.addView(status)
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  val pages=panel();scroll.addView(pages)
  val dash=panel();val errors=panel();val blocks=panel();val settings=panel()
  val screens=listOf(dash,errors,blocks,settings)
  screens.forEach{pages.addView(it);it.visibility=android.view.View.GONE};dash.visibility=android.view.View.VISIBLE
- button(dash,"Подключить ELM327"){choose()}
- val pairs=listOf("Обороты" to "ОЖ","Напряжение" to "ДМРВ","Скорость" to "Воздух","Дроссель" to "")
- for((left,right) in pairs){val row=LinearLayout(this);dash.addView(row);for(key in listOf(left,right)){val tile=panel().apply{setPadding(dp(8),dp(8),dp(8),dp(8));background=android.graphics.drawable.GradientDrawable().apply{setColor(0xff203040.toInt());cornerRadius=dp(14).toFloat()}};row.addView(tile,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(4),dp(4),dp(4),dp(4))});if(key.isNotEmpty()){tile.addView(label(key,13f,0xffaab9cb.toInt()));val v=label("—",25f,0xff80baff.toInt());tile.addView(v);tiles[key]=v}else tile.visibility=android.view.View.INVISIBLE}}
+ dash.addView(label("СОСТОЯНИЕ ДВИГАТЕЛЯ",15f,0xff80baff.toInt()));button(dash,"Подключить ELM327"){choose()}
+ val pairs=listOf("Обороты" to "ОЖ","Напряжение" to "Скорость","ДМРВ" to "Воздух","Дроссель" to "")
+ for((left,right) in pairs){val row=LinearLayout(this);dash.addView(row);for(key in listOf(left,right)){val tile=panel().apply{setPadding(dp(8),dp(8),dp(8),dp(8));background=android.graphics.drawable.GradientDrawable().apply{setColor(0xff203040.toInt());cornerRadius=dp(14).toFloat()}};row.addView(tile,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(4),dp(4),dp(4),dp(4))});if(key.isNotEmpty()){tile.addView(label(when(key){"ОЖ"->"Охлаждающая жидкость";"ДМРВ"->"Расход воздуха";"Воздух"->"Температура воздуха";else->key},12f,0xffaab9cb.toInt()));val v=label("—",if(key=="Обороты")30f else 23f,0xff80baff.toInt());tile.addView(v);tiles[key]=v}else tile.visibility=android.view.View.INVISIBLE}}
  dash.addView(label("ТОПЛИВНЫЕ КОРРЕКЦИИ",19f,0xff80baff.toInt()));dash.addView(label("Краткосрочная: изменение подачи топлива прямо сейчас. Долгосрочная: накопленная адаптация ЭБУ.",12f,0xffaab9cb.toInt()));for((group,keys) in listOf("Цилиндры 1–3" to listOf("Краткосрочная 1–3","Долгосрочная 1–3"),"Цилиндры 4–6" to listOf("Краткосрочная 4–6","Долгосрочная 4–6"))){dash.addView(label(group,16f));val row=LinearLayout(this);dash.addView(row);for(key in keys){val tile=panel().apply{setPadding(dp(6),dp(6),dp(6),dp(6));background=android.graphics.drawable.GradientDrawable().apply{setColor(0xff203040.toInt());cornerRadius=dp(12).toFloat()}};row.addView(tile,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(3),dp(3),dp(3),dp(3))});tile.addView(label(if(key.startsWith("Крат"))"Краткосрочная" else "Долгосрочная",12f,0xffaab9cb.toInt()));val v=label("—",22f,0xff80baff.toInt());tile.addView(v);tiles[key]=v;correctionTiles.add(key)}}
  count=label("Ошибки: ещё не прочитаны",18f);dash.addView(count)
  faults=label("Ещё не прочитаны",17f);errors.addView(faults)
