@@ -49,7 +49,7 @@ class AmberTachometer(context: Context) : View(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        setMeasuredDimension(width, (width * 0.38f).toInt().coerceAtLeast((118 * density).toInt()))
+        setMeasuredDimension(width, (width * 0.33f).toInt().coerceAtLeast((105 * density).toInt()))
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -58,8 +58,8 @@ class AmberTachometer(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         val cx = w / 2f
-        val cy = h * 1.02f
-        val radius = minOf(w * 0.42f, h * 0.96f)
+        val cy = h * 1.04f
+        val radius = minOf(w * 0.42f, h * 1.06f)
         val rect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
