@@ -21,7 +21,7 @@ class CockpitView(context: Context): View(context) {
  private var received=0L
  private var connected=false
  private val W=360f
- private val H=588f
+ private val H=543f
  fun metric(key:String,value:String){values[key]=value;invalidate()}
  fun connection(value:Boolean){connected=value;if(!value){values.clear();received=0L;rpm=0f;target=0f};invalidate()}
  fun rpm(value:Float){if(!value.isFinite())return;updateNeedle();from=rpm;target=value.coerceIn(0f,7000f);tick=SystemClock.uptimeMillis();received=tick;invalidate()}
@@ -81,7 +81,7 @@ class CockpitView(context: Context): View(context) {
  }
  
  private fun tach(c:Canvas){
-  val cx=113f;val cy=201f;val r=109f
+  val cx=113f;val cy=164f;val r=109f
   // True half-circle dial, with three blurred luminous rings.
   for(i in 0..3){
    color(ink,if(i==0)24 else if(i==1)31 else if(i==2)42 else 65)
@@ -128,18 +128,18 @@ class CockpitView(context: Context): View(context) {
   super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
   // Hero: 2:1 tachometer and twin right-side instruments.
   tach(c)
-  card(c,231f,13f,127f,89f,"Скорость","Скорость","speed")
-  card(c,231f,111f,127f,89f,"ДМРВ","Расход воздуха","engine")
-  card(c,2f,215f,114f,87f,"ОЖ","ОЖ","temp",true)
-  card(c,123f,215f,114f,87f,"Напряжение","Напряжение","battery",true)
-  card(c,244f,215f,114f,87f,"Дроссель","Дроссель","throttle",true)
-  card(c,2f,310f,175f,79f,"Воздух","Темп. воздуха","air")
-  card(c,184f,310f,174f,79f,"Давление","Давление во впуске","pressure")
-  rr(c,2f,397f,356f,189f,13f)
-  glyph(c,"fuel",14f,411f,25f)
-  text(c,"Топливные коррекции",47f,430f,19f,ink,true)
-  line(c,10f,445f,349f,445f,0xff6c3e1a.toInt(),1f)
-  for(i in 0..1){val y=451f+i*65f;val group=if(i==0)"1–3" else "4–6"
+  card(c,231f,2f,127f,78f,"Скорость","Скорость","speed")
+  card(c,231f,88f,127f,78f,"ДМРВ","Расход воздуха","engine")
+  card(c,2f,177f,114f,87f,"ОЖ","ОЖ","temp",true)
+  card(c,123f,177f,114f,87f,"Напряжение","Напряжение","battery",true)
+  card(c,244f,177f,114f,87f,"Дроссель","Дроссель","throttle",true)
+  card(c,2f,272f,175f,79f,"Воздух","Темп. воздуха","air")
+  card(c,184f,272f,174f,79f,"Давление","Давление во впуске","pressure")
+  rr(c,2f,359f,356f,180f,13f)
+  glyph(c,"fuel",14f,373f,25f)
+  text(c,"Топливные коррекции",47f,392f,19f,ink,true)
+  line(c,10f,407f,349f,407f,0xff6c3e1a.toInt(),1f)
+  for(i in 0..1){val y=413f+i*62f;val group=if(i==0)"1–3" else "4–6"
    text(c,"Цилиндры "+group,12f,y+36f,14f,ink,true)
    line(c,123f,y+7f,123f,y+57f,0xff5b361b.toInt(),1f)
    line(c,237f,y+7f,237f,y+57f,0xff5b361b.toInt(),1f)
@@ -147,7 +147,7 @@ class CockpitView(context: Context): View(context) {
     text(c,if(j==0)"STFT" else "LTFT",x,y+20f,12f,soft,false,true)
     text(c,v,x,y+44f,20f,if(v=="—")ink else if(v.startsWith("+")||v.startsWith("-"))green else ink,true,true)
    }
-   if(i==0)line(c,10f,515f,350f,515f,0xff5b361b.toInt(),1f)
+   if(i==0)line(c,10f,475f,350f,475f,0xff5b361b.toInt(),1f)
   }
   
   c.restore()
