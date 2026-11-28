@@ -96,7 +96,23 @@ class MainActivity : Activity() {
  private fun connect(device:BluetoothDevice){ready=false;status.text="Подключение…";status.setTextColor(0xffffc078.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear();task{ready=false;runOnUiThread{cockpitView.clear()};socket?.close();val s=device.createRfcommSocketToServiceRecord(uuid);socket=s;try{s.connect();for(c in listOf("ATZ","ATE0","ATL0","ATS1","ATH0","ATI","ATSP3","0100","ATDP","ATDPN")){val response=cmd(c);if(c=="0100")check(Regex("41\\s*00").containsMatchIn(response.uppercase())){"Нет ответа двигателя"}};ready=true;runOnUiThread{getPreferences(0).edit().putString("adapter",device.address).apply();status.text="● ELM327 подключён  •  ISO 9141-2";status.setTextColor(0xff80e044.toInt());connectButton.visibility=View.GONE;cockpitView.connection(true)};decodeErrors(cmd("03"))}catch(e:Exception){ready=false;s.close();socket=null;throw e}}}
  private fun cmd(c:String):String { val s=socket ?: error("Сначала подключите адаптер"); append("> "+c); s.outputStream.write((c+"\r").toByteArray(Charsets.US_ASCII)); s.outputStream.flush(); val input=s.inputStream; val result=StringBuilder(); val deadline=SystemClock.elapsedRealtime()+30000; while(SystemClock.elapsedRealtime()<deadline){ if(input.available()>0){ val b=input.read(); if(b<0) error("Соединение закрыто"); if(b==62){ val r=result.toString().trim(); append(r); return r }; result.append(b.toChar()) } else Thread.sleep(20) }; s.close(); socket=null; ready=false; live=false; runOnUiThread { status.text="Соединение прервано";connectButton.visibility=View.VISIBLE;cockpitView.clear() }; error("Тайм-аут: "+c+"; "+result) }
  private fun requireReady(){check(ready){"Сначала выполните проверку двигателя"}}
- private fun pid(p:String):List<Int>? { val r=cmd("01"+p); val m=Regex("41\\s*"+p+"\\s*([0-9A-F]{2})(?:\\s*([0-9A-F]{2}))?").find(r.uppercase()) ?: return null; return m.groupValues.drop(1).mapNotNull{it.toIntOrNull(16)} }
+ private fun pid(code:String):List<Int>? {
+  val raw=cmd("01"+code).uppercase(java.util.Locale.US)
+  // ELM clones return spaced bytes, compact hex, or an echoed command.
+  // Match a complete 41 xx response, not incidental text elsewhere.
+  val normalized=raw.lines().map { line ->
+   line.replace(Regex("^\\s*[0-9A-F]{1,3}:\\s*"),"")
+    .replace(Regex("[^0-9A-F]"),"")
+  }
+  val needed=when(code){"0C","10"->2;else->1}
+  for(line in normalized){
+   val match=Regex("41"+code+"([0-9A-F]{"+(needed*2)+",})").find(line) ?: continue
+   val payload=match.groupValues[1]
+   if(payload.length<needed*2)continue
+   return (0 until needed).map{payload.substring(it*2,it*2+2).toInt(16)}
+  }
+  return null
+ }
  private fun sample(){
   if(!ready || !pollingEnabled)return
   // Always request RPM first; only one secondary PID per cycle, avoiding long refresh gaps.
