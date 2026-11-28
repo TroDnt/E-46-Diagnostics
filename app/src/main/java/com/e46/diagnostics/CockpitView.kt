@@ -81,19 +81,24 @@ class CockpitView(context: Context): View(context) {
  private fun card(c:Canvas,x:Float,y:Float,w:Float,h:Float,key:String,title:String,kind:String,large:Boolean=false){
   rr(c,x,y,w,h,11f)
   val compact=w<132f
-  val iconSize=if(large)27f else 24f
-  val iconX=x+if(compact)9f else 13f
-  val titleX=x+if(compact)41f else 51f
-  glyph(c,kind,iconX,y+19f,iconSize)
-  val titleSize=if(title.length>17)9.7f else if(compact)10.8f else 12f
-  fittedText(c,title,titleX,y+26f,w-(titleX-x)-7f,titleSize,soft)
+  val iconSize=if(large)24f else 24f
+  val iconX=x+11f
+  glyph(c,kind,iconX,y+12f,iconSize)
+  val titleX=x+if(compact)42f else 51f
+  fittedText(c,title,titleX,y+27f,w-(titleX-x)-7f,if(title.length>17)10f else 11f,soft)
   val value=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—"
-  fittedText(c,value,titleX,y+59f,w-(titleX-x)-7f,if(compact)23f else 25f,ink,true)
+  if(compact){
+   // All of the lower half belongs to the reading, not just the narrow
+   // space to the right of the icon. This keeps units legible on small phones.
+   fittedText(c,value,x+11f,y+65f,w-22f,if(large)24f else 25f,ink,true)
+  }else{
+   fittedText(c,value,x+51f,y+59f,w-60f,25f,ink,true)
+  }
   if(large){
-   color(0xff55301b.toInt());c.drawRoundRect(x+11f,y+h-13f,x+w-11f,y+h-8f,4f,4f,p)
+   color(0xff55301b.toInt());c.drawRoundRect(x+11f,y+h-11f,x+w-11f,y+h-8f,3f,3f,p)
    if(value!="—"){
     color(ink);p.shader=LinearGradient(x+11f,y,x+w*.68f,y,0xffff9c22.toInt(),0xffb55313.toInt(),Shader.TileMode.CLAMP)
-    c.drawRoundRect(x+11f,y+h-13f,x+w*.68f,y+h-8f,4f,4f,p);p.shader=null
+    c.drawRoundRect(x+11f,y+h-11f,x+w*.68f,y+h-8f,3f,3f,p);p.shader=null
    }
   }
  }
