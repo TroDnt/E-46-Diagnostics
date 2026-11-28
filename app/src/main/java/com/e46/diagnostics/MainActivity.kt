@@ -49,7 +49,7 @@ class MainActivity : Activity() {
  val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
  val logo=ImageView(this).apply{setImageResource(R.drawable.e46_beautiful_icon);scaleType=ImageView.ScaleType.CENTER_CROP;background=surface(radius=12)}
  header.addView(logo,LinearLayout.LayoutParams(dp(45),dp(45)).apply{setMargins(0,0,dp(10),0)})
- val heading=panel();heading.addView(label("BMW E46",25f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD)});heading.addView(label("320i (M54B22)",12f,0xffc49a6d.toInt()));header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));root.addView(header)
+ val heading=panel();heading.addView(label("BMW E46",25f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD)});heading.addView(label("320i (M54B22)",12f,0xffc49a6d.toInt()));header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));header.addView(E46FrontView(this),LinearLayout.LayoutParams(dp(112),dp(59)));root.addView(header)
  status=label("●  Адаптер не подключён",14f,0xffb3a18c.toInt()).apply{background=surface(0xff100c08.toInt(),0xff48301c.toInt(),10)};root.addView(status)
  val connectButton=TextView(this).apply{text="⌁  ПОДКЛЮЧИТЬ ELM327";gravity=Gravity.CENTER;textSize=13f;setTextColor(0xffffbd73.toInt());background=surface(0xff241408.toInt(),0xff8c4d1a.toInt(),12);setOnClickListener{choose()}};root.addView(connectButton,LinearLayout.LayoutParams(-1,dp(38)).apply{setMargins(0,dp(4),0,dp(3))})
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
