@@ -104,6 +104,9 @@ class CockpitView(context: Context): View(context) {
  }
  private fun tach(c:Canvas){
   val cx=113f;val cy=149f;val r=109f
+  // A recessed dial face makes the scale readable against the black dashboard.
+  color(0xff080503.toInt());p.shader=RadialGradient(cx,cy-26f,r, intArrayOf(0xff26150a.toInt(),0xff100905.toInt(),0xff050403.toInt()),null,Shader.TileMode.CLAMP)
+  c.drawArc(cx-r+5f,cy-r+5f,cx+r-5f,cy+r-5f,180f,180f,true,p);p.shader=null
   // True half-circle dial, with three blurred luminous rings.
   for(i in 0..3){
    color(ink,if(i==0)24 else if(i==1)31 else if(i==2)42 else 65)
@@ -113,6 +116,7 @@ class CockpitView(context: Context): View(context) {
    p.clearShadowLayer();p.style=Paint.Style.FILL
   }
   arc(c,cx,cy,r,180f,152f,0xffffa53a.toInt(),4.2f)
+  arc(c,cx,cy,r-8f,180f,180f,0x553f200d,1.2f)
   arc(c,cx,cy,r,332f,28f,red,6.2f)
   for(i in 0..35){
    val angle=Math.PI+Math.PI*i/35.0
