@@ -21,6 +21,7 @@ class CockpitView(context: Context): View(context) {
  private var tick=0L
  private var received=0L
  private var connected=false
+ private var lastFrame=0L
  private val W=360f
  private val H=543f
  private val metricUpdated=mutableMapOf<String,Long>()
@@ -86,7 +87,7 @@ class CockpitView(context: Context): View(context) {
   glyph(c,kind,iconX,y+19f,iconSize)
   val titleSize=if(title.length>17)9.7f else if(compact)10.8f else 12f
   fittedText(c,title,titleX,y+26f,w-(titleX-x)-7f,titleSize,soft)
-  val value=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<6000L) values[key] ?: "—" else "—"
+  val value=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—"
   fittedText(c,value,titleX,y+59f,w-(titleX-x)-7f,if(compact)23f else 25f,ink,true)
   if(large){
    color(0xff55301b.toInt());c.drawRoundRect(x+11f,y+h-13f,x+w-11f,y+h-8f,4f,4f,p)
@@ -159,7 +160,7 @@ class CockpitView(context: Context): View(context) {
    text(c,"Цилиндры "+group,12f,y+36f,14f,ink,true)
    line(c,123f,y+7f,123f,y+57f,0xff5b361b.toInt(),1f)
    line(c,237f,y+7f,237f,y+57f,0xff5b361b.toInt(),1f)
-   for(j in 0..1){val key=(if(j==0)"Краткосрочная " else "Долгосрочная ")+group;val v=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<6000L) values[key] ?: "—" else "—";val x=if(j==0)180f else 295f
+   for(j in 0..1){val key=(if(j==0)"Краткосрочная " else "Долгосрочная ")+group;val v=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—";val x=if(j==0)180f else 295f
     text(c,if(j==0)"STFT" else "LTFT",x,y+20f,12f,soft,false,true)
     text(c,v,x,y+44f,20f,if(v=="—")ink else if(v.startsWith("+")||v.startsWith("-"))green else ink,true,true)
    }
