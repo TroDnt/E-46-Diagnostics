@@ -24,9 +24,9 @@ class CockpitView(context: Context): View(context) {
  private val H=638f
  fun metric(key:String,value:String){values[key]=value;invalidate()}
  fun connection(value:Boolean){connected=value;if(!value){values.clear();received=0L;rpm=0f;target=0f};invalidate()}
- fun rpm(value:Float){if(!value.isFinite())return;animate();from=rpm;target=value.coerceIn(0f,7000f);tick=SystemClock.uptimeMillis();received=tick;invalidate()}
+ fun rpm(value:Float){if(!value.isFinite())return;updateNeedle();from=rpm;target=value.coerceIn(0f,7000f);tick=SystemClock.uptimeMillis();received=tick;invalidate()}
  fun clear(){connection(false)}
- private fun animate(){val t=((SystemClock.uptimeMillis()-tick)/220f).coerceIn(0f,1f);rpm=from+(target-from)*t*t*(3f-2f*t)}
+ private fun updateNeedle(){val t=((SystemClock.uptimeMillis()-tick)/220f).coerceIn(0f,1f);rpm=from+(target-from)*t*t*(3f-2f*t)}
  override fun onMeasure(w:Int,h:Int){val width=MeasureSpec.getSize(w);setMeasuredDimension(width,(width*H/W).roundToInt())}
  private fun color(c:Int,alpha:Int=255){p.color=c;p.alpha=alpha;p.shader=null;p.style=Paint.Style.FILL;p.strokeWidth=1f;p.setShadowLayer(0f,0f,0f,0);p.typeface=Typeface.DEFAULT}
  private fun text(c:Canvas,s:String,x:Float,y:Float,size:Float,col:Int=soft,bold:Boolean=false,center:Boolean=false){
@@ -83,7 +83,7 @@ class CockpitView(context: Context): View(context) {
   if(fresh)postInvalidateDelayed(40L)
  }
  override fun onDraw(c:Canvas){
-  super.onDraw(c);animate();val sx=width/W;c.save();c.scale(sx,sx)
+  super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
   // Hero: 2:1 tachometer and twin right-side instruments.
   tach(c)
   card(c,230f,10f,128f,86f,"Скорость","Скорость","speed")
