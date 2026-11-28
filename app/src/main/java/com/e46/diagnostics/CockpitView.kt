@@ -168,7 +168,7 @@ class CockpitView(context: Context): View(context) {
   card(c,184f,272f,174f,79f,"Давление","Давление во впуске","pressure")
   rr(c,2f,359f,356f,180f,13f)
   glyph(c,"fuel",14f,373f,25f)
-  text(c,"Топливные коррекции",47f,392f,19f,ink,true)
+  fittedText(c,"Топливные коррекции",47f,392f,273f,19f,ink,true)
   // Information symbol, matching the fuel-correction section in the reference.
   arc(c,337f,382f,10f,0f,360f,ink,1.5f)
   text(c,"i",337f,387f,13f,ink,true,true)
@@ -178,8 +178,13 @@ class CockpitView(context: Context): View(context) {
    line(c,123f,y+7f,123f,y+57f,0xff5b361b.toInt(),1f)
    line(c,237f,y+7f,237f,y+57f,0xff5b361b.toInt(),1f)
    for(j in 0..1){val key=(if(j==0)"Краткосрочная " else "Долгосрочная ")+group;val v=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—";val x=if(j==0)180f else 295f
-    text(c,if(j==0)"Краткосрочная (STFT)" else "Долгосрочная (LTFT)",x,y+20f,10f,soft,false,true)
-    text(c,v,x,y+46f,21f,if(v=="—")ink else trimColor(v),true,true)
+    val caption=if(j==0)"Краткосрочная (STFT)" else "Долгосрочная (LTFT)"
+    color(soft);p.typeface=Typeface.create("sans-serif",Typeface.NORMAL);p.textSize=10f
+    while(p.textSize>7f && p.measureText(caption)>105f)p.textSize-=0.5f
+    p.textAlign=Paint.Align.CENTER;c.drawText(caption,x,y+20f,p)
+    color(if(v=="—")ink else trimColor(v));p.typeface=Typeface.create("sans-serif",Typeface.BOLD);p.textSize=21f
+    while(p.textSize>12f && p.measureText(v)>105f)p.textSize-=0.5f
+    p.textAlign=Paint.Align.CENTER;c.drawText(v,x,y+46f,p)
    }
    if(i==0)line(c,10f,475f,350f,475f,0xff5b361b.toInt(),1f)
   }
