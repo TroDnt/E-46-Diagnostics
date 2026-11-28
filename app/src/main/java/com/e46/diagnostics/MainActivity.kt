@@ -18,6 +18,7 @@ class MainActivity : Activity() {
  @Volatile private var socket: BluetoothSocket? = null
  private lateinit var log: TextView
  private lateinit var status: TextView
+ private lateinit var protocolStatus: TextView
  private val journal = StringBuilder()
  private val tiles=mutableMapOf<String,TextView>()
  private val correctionTiles=mutableSetOf<String>()
@@ -52,7 +53,24 @@ class MainActivity : Activity() {
  val logo=RoundelView(this)
  header.addView(logo,LinearLayout.LayoutParams(dp(57),dp(57)).apply{setMargins(0,0,dp(10),0)})
  val heading=panel();heading.addView(label("BMW E46",25f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(0,0,0,0)});heading.addView(label("320i (M54B22)",12f,0xffc49a6d.toInt()).apply{setPadding(0,dp(3),0,0)});header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));header.addView(E46FrontView(this),LinearLayout.LayoutParams(dp(118),dp(59)));root.addView(header,LinearLayout.LayoutParams(-1,dp(66)))
- status=label("●  Адаптер не подключён",14f,0xffb3a18c.toInt()).apply{background=surface(0xff100c08.toInt(),0xff48301c.toInt(),10)};root.addView(status)
+ // Reference layout: green connection state on the left, OBD icon and
+ // actual negotiated protocol on the right, inside one bronze outlined bar.
+ val statusBar=LinearLayout(this).apply{
+  orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
+  background=surface(0xff090706.toInt(),0xff754626.toInt(),12)
+  setPadding(dp(7),0,dp(8),0)
+ }
+ status=label("●  Адаптер не подключён",13f,0xffb3a18c.toInt()).apply{
+  setPadding(dp(3),0,0,0);gravity=Gravity.CENTER_VERTICAL;maxLines=1
+  ellipsize=android.text.TextUtils.TruncateAt.END
+ }
+ statusBar.addView(status,LinearLayout.LayoutParams(0,dp(42),1f))
+ protocolStatus=label("▦  —",11f,0xffeac7a1.toInt()).apply{
+  setPadding(dp(4),0,0,0);gravity=Gravity.CENTER_VERTICAL
+  maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END
+ }
+ statusBar.addView(protocolStatus,LinearLayout.LayoutParams(-2,dp(42)))
+ root.addView(statusBar,LinearLayout.LayoutParams(-1,dp(44)).apply{setMargins(0,dp(3),0,dp(3))})
  connectButton=TextView(this).apply{text="⌁  ПОДКЛЮЧИТЬ ELM327";gravity=Gravity.CENTER;textSize=13f;setTextColor(0xffffbd73.toInt());background=surface(0xff241408.toInt(),0xff8c4d1a.toInt(),12);setOnClickListener{choose()}};root.addView(connectButton,LinearLayout.LayoutParams(-1,dp(38)).apply{setMargins(0,dp(4),0,dp(3))})
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  val pages=panel();scroll.addView(pages)
@@ -69,7 +87,7 @@ class MainActivity : Activity() {
  blocks.addView(label("Модули BMW E46",22f));blocks.addView(label("DME: связь проверяется через стандартный OBD-II; текущий протокол указан на главном экране после подключения.\nASC/ABS, SRS, IHKA, LCM и KOMBI: протокол и доступ пока не подтверждены. Обычный ELM327 может не поддерживать адресный обмен BMW.\n\nНиже только безопасная проверка возможностей адаптера. Это НЕ сканирование ошибок других блоков."));button(blocks,"Электронная проверка связи"){pollingEnabled=false;task(true){requireReady();append("=== Диагностический тест E46 (только чтение) ===");val lines=mutableListOf<String>();for(c in listOf("ATI","ATDP","ATDPN","ATKW","ATIGN","0100","0900","0902","090A")){val response=cmd(c).replace("\r"," ").replace("\n"," ").trim();lines.add(c+" → "+response.take(250))};lines.add("ABS/SRS/IHKA/LCM/KOMBI: НЕ ПРОВЕРЕНЫ. Для их адресного опроса нужен подтверждённый BMW-протокол и доступ к линии диагностики.");append(lines.joinToString("\n"));runOnUiThread{AlertDialog.Builder(this).setTitle("Результат электронного теста").setMessage(lines.joinToString("\n\n")).setPositiveButton("Закрыть",null).show()}}};
  button(blocks,"Проверить интерфейс K-Line"){task{check(socket!=null){"Подключите адаптер"};val responses=mutableListOf<String>();for(c in listOf("ATI","ATDP","ATDPN","ATKW","ATIGN")){responses.add(c+": "+cmd(c).replace("\r"," ").replace("\n"," "))};append("Проверка интерфейса завершена");runOnUiThread{AlertDialog.Builder(this).setTitle("Результат проверки K-Line").setMessage(responses.joinToString("\n")+"\n\nЭто сведения об адаптере, а не подтверждение связи с ABS/SRS.").setPositiveButton("ОК",null).show()}}}
  button(settings,"Выбрать другой адаптер"){choose(false)}
- button(settings,"Отключиться"){ready=false;try{socket?.close()}catch(_:Exception){};socket=null;status.text="● Адаптер не подключён";status.setTextColor(0xffb3a18c.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear()}
+ button(settings,"Отключиться"){ready=false;try{socket?.close()}catch(_:Exception){};socket=null;status.text="● Адаптер не подключён";protocolStatus.text="▦  —";status.setTextColor(0xffb3a18c.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear()}
  button(settings,"Поделиться журналом"){startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,journal.toString())},"Журнал диагностики"))}
  button(settings,"Сохранить журнал"){startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="text/plain";putExtra(Intent.EXTRA_TITLE,"e46-log.txt")},22)}
  log=label("",12f);log.setTextIsSelectable(true);settings.addView(log)
@@ -94,8 +112,8 @@ class MainActivity : Activity() {
  AlertDialog.Builder(this).setTitle("Выберите адаптер").setItems(devices.map{(it.name ?: "Bluetooth")+" ("+it.address+")"}.toTypedArray()){_,n->connect(devices[n])}.show()
  }catch(e:Exception){Toast.makeText(this,e.message,Toast.LENGTH_LONG).show()}
  }
- private fun connect(device:BluetoothDevice){protocolDescription="";ready=false;status.text="Подключение…";status.setTextColor(0xffffc078.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear();task{ready=false;runOnUiThread{cockpitView.clear()};socket?.close();val s=device.createRfcommSocketToServiceRecord(uuid);socket=s;try{s.connect();for(c in listOf("ATZ","ATE0","ATL0","ATS1","ATH0","ATI","ATSP0","0100","ATDP","ATDPN")){val response=cmd(c);if(c=="ATDP")protocolDescription=response.lines().firstOrNull{it.isNotBlank() && !it.contains("ATDP",true)}?.trim().orEmpty().take(28);if(c=="0100")check(Regex("41\\s*00|4100").containsMatchIn(response.uppercase())){"Нет ответа двигателя"}};ready=true;runOnUiThread{getPreferences(0).edit().putString("adapter",device.address).apply();status.text="● ELM327 подключён  •  "+(protocolDescription.ifBlank{"Протокол определён"});status.setTextColor(0xff80e044.toInt());connectButton.visibility=View.GONE;cockpitView.connection(true)};decodeErrors(cmd("03"))}catch(e:Exception){ready=false;s.close();socket=null;throw e}}}
- private fun cmd(c:String):String { val s=socket ?: error("Сначала подключите адаптер"); append("> "+c); s.outputStream.write((c+"\r").toByteArray(Charsets.US_ASCII)); s.outputStream.flush(); val input=s.inputStream; val result=StringBuilder(); val deadline=SystemClock.elapsedRealtime()+30000; while(SystemClock.elapsedRealtime()<deadline){ if(input.available()>0){ val b=input.read(); if(b<0) error("Соединение закрыто"); if(b==62){ val r=result.toString().trim(); append(r); return r }; result.append(b.toChar()) } else Thread.sleep(20) }; s.close(); socket=null; ready=false; live=false; runOnUiThread { status.text="Соединение прервано";connectButton.visibility=View.VISIBLE;cockpitView.clear() }; error("Тайм-аут: "+c+"; "+result) }
+ private fun connect(device:BluetoothDevice){protocolDescription="";ready=false;status.text="Подключение…";protocolStatus.text="▦  Определение";status.setTextColor(0xffffc078.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear();task{ready=false;runOnUiThread{cockpitView.clear()};socket?.close();val s=device.createRfcommSocketToServiceRecord(uuid);socket=s;try{s.connect();for(c in listOf("ATZ","ATE0","ATL0","ATS1","ATH0","ATI","ATSP0","0100","ATDP","ATDPN")){val response=cmd(c);if(c=="ATDP")protocolDescription=response.lines().firstOrNull{it.isNotBlank() && !it.contains("ATDP",true)}?.trim().orEmpty().take(28);if(c=="0100")check(Regex("41\\s*00|4100").containsMatchIn(response.uppercase())){"Нет ответа двигателя"}};ready=true;runOnUiThread{getPreferences(0).edit().putString("adapter",device.address).apply();status.text="● ELM327 подключён";protocolStatus.text="▦  "+(protocolDescription.ifBlank{"Протокол неизвестен"});status.setTextColor(0xff80e044.toInt());connectButton.visibility=View.GONE;cockpitView.connection(true)};decodeErrors(cmd("03"))}catch(e:Exception){ready=false;s.close();socket=null;throw e}}}
+ private fun cmd(c:String):String { val s=socket ?: error("Сначала подключите адаптер"); append("> "+c); s.outputStream.write((c+"\r").toByteArray(Charsets.US_ASCII)); s.outputStream.flush(); val input=s.inputStream; val result=StringBuilder(); val deadline=SystemClock.elapsedRealtime()+30000; while(SystemClock.elapsedRealtime()<deadline){ if(input.available()>0){ val b=input.read(); if(b<0) error("Соединение закрыто"); if(b==62){ val r=result.toString().trim(); append(r); return r }; result.append(b.toChar()) } else Thread.sleep(20) }; s.close(); socket=null; ready=false; live=false; runOnUiThread { status.text="Соединение прервано";protocolStatus.text="▦  —";connectButton.visibility=View.VISIBLE;cockpitView.clear() }; error("Тайм-аут: "+c+"; "+result) }
  private fun requireReady(){check(ready){"Сначала выполните проверку двигателя"}}
  private fun pid(code:String):List<Int>? {
   val raw=cmd("01"+code).uppercase(java.util.Locale.US)
