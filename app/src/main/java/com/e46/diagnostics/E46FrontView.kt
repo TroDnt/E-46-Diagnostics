@@ -1,40 +1,22 @@
 package com.e46.diagnostics
 import android.content.Context
 import android.graphics.*
+import android.util.Base64
 import android.view.View
 
-/** Vector E46 front with classic illuminated angel eyes; decorative, not a vehicle-status indicator. */
-class E46FrontView(context:Context):View(context){
- private val p=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
- init { setLayerType(View.LAYER_TYPE_SOFTWARE,null) }
+/** Cropped directly from the supplied visual reference; not a schematic illustration. */
+class E46FrontView(context:Context):View(context) {
+ private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+ private val photo:Bitmap by lazy {
+  val bytes=Base64.decode(PHOTO,Base64.DEFAULT)
+  BitmapFactory.decodeByteArray(bytes,0,bytes.size)
+ }
  override fun onMeasure(w:Int,h:Int){setMeasuredDimension(MeasureSpec.getSize(w),MeasureSpec.getSize(h))}
  override fun onDraw(canvas:Canvas){
-  val c=canvas
-  c.save();c.scale(width/150f,height/72f)
-  p.style=Paint.Style.FILL;p.shader=LinearGradient(0f,0f,0f,72f,intArrayOf(0xff080808.toInt(),0xff1a1b1d.toInt(),0xff030303.toInt()),null,Shader.TileMode.CLAMP)
-  val body=Path().apply{moveTo(8f,61f);lineTo(13f,30f);quadTo(20f,23f,39f,20f);lineTo(51f,7f);quadTo(75f,-1f,99f,7f);lineTo(111f,20f);quadTo(130f,23f,137f,30f);lineTo(142f,61f);quadTo(75f,70f,8f,61f);close()}
-  c.drawPath(body,p);p.shader=null
-  p.color=0xff46474a.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=1.2f;c.drawPath(body,p)
-  p.style=Paint.Style.FILL;p.color=0xff090b0e.toInt()
-  val wind=Path().apply{moveTo(49f,12f);quadTo(75f,5f,101f,12f);lineTo(111f,27f);lineTo(39f,27f);close()}
-  c.drawPath(wind,p)
-  // Hood contour, front grille and warm halos with actual diffused light.
-  p.style=Paint.Style.STROKE;p.strokeWidth=1.6f;p.color=0xff75634f.toInt()
-  c.drawLine(41f,23f,63f,30f,p);c.drawLine(109f,23f,87f,30f,p)
-  for(x in listOf(30f,44f,106f,120f)){
-   p.style=Paint.Style.STROKE;p.strokeWidth=7f;p.color=0x66ff7e12;p.setShadowLayer(12f,0f,0f,0xffff7918.toInt());c.drawCircle(x,42f,9f,p);p.clearShadowLayer()
-   p.strokeWidth=3.2f;p.color=0xffff9d2e.toInt();c.drawCircle(x,42f,9f,p)
-   p.strokeWidth=1.2f;p.color=0xffffd89a.toInt();c.drawCircle(x,42f,10f,p)
-  }
-  p.style=Paint.Style.FILL;p.color=0xff050505.toInt()
-  c.drawRoundRect(61f,36f,72f,57f,4f,4f,p);c.drawRoundRect(78f,36f,89f,57f,4f,4f,p)
-  p.color=0xffadadad.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=1.1f;c.drawRoundRect(61f,36f,72f,57f,4f,4f,p);c.drawRoundRect(78f,36f,89f,57f,4f,4f,p)
-  p.style=Paint.Style.FILL;p.color=0xff0064a5.toInt();c.drawCircle(75f,29f,3.5f,p)
-  // Subtle hood reflections and the lower intake make the silhouette less schematic.
-  p.color=0xff574f47.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=1.2f
-  c.drawArc(23f,51f,127f,67f,7f,166f,false,p)
-  p.color=0xff29292b.toInt();p.style=Paint.Style.FILL
-  c.drawRoundRect(47f,61f,103f,65f,2f,2f,p)
-  c.restore()
+  super.onDraw(canvas)
+  val bitmap=photo
+  val dest=RectF(0f,0f,width.toFloat(),height.toFloat())
+  canvas.drawBitmap(bitmap,null,dest,paint)
  }
+ companion object { private const val PHOTO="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" }
 }
