@@ -103,7 +103,7 @@ class CockpitView(context: Context): View(context) {
   }
  }
  private fun tach(c:Canvas){
-  val cx=113f;val cy=164f;val r=109f
+  val cx=113f;val cy=149f;val r=109f
   // True half-circle dial, with three blurred luminous rings.
   for(i in 0..3){
    color(ink,if(i==0)24 else if(i==1)31 else if(i==2)42 else 65)
@@ -139,6 +139,7 @@ class CockpitView(context: Context): View(context) {
    p.setShadowLayer(9f,0f,0f,ink);c.drawLine(cx,cy,nx,ny,p);p.clearShadowLayer()
    line(c,cx,cy,nx,ny,0xffffb344.toInt(),3f)
   }
+  // The digital pod ends above the next card row, avoiding visual overlap.
   // Recessed black center panel like the reference, masking needle and ticks.
   color(0xff050403.toInt())
   c.drawRoundRect(cx-52f,cy-47f,cx+52f,cy+21f,35f,35f,p)
