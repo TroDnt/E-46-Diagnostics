@@ -11,7 +11,7 @@ class CockpitView(context: Context): View(context) {
  private val p=Paint(3)
  private val values=mutableMapOf<String,String>()
  private val ink=Color.rgb(255,161,52)
- private val soft=Color.rgb(233,193,146)
+ private val soft=Color.rgb(242,203,164)
  private val green=Color.rgb(112,225,58)
  private val red=Color.rgb(244,65,35)
  private var rpm=0f
@@ -21,22 +21,27 @@ class CockpitView(context: Context): View(context) {
  private var received=0L
  private var connected=false
  private val W=360f
- private val H=638f
+ private val H=602f
  fun metric(key:String,value:String){values[key]=value;invalidate()}
  fun connection(value:Boolean){connected=value;if(!value){values.clear();received=0L;rpm=0f;target=0f};invalidate()}
  fun rpm(value:Float){if(!value.isFinite())return;updateNeedle();from=rpm;target=value.coerceIn(0f,7000f);tick=SystemClock.uptimeMillis();received=tick;invalidate()}
  fun clear(){connection(false)}
  private fun updateNeedle(){val t=((SystemClock.uptimeMillis()-tick)/220f).coerceIn(0f,1f);rpm=from+(target-from)*t*t*(3f-2f*t)}
  override fun onMeasure(w:Int,h:Int){val width=MeasureSpec.getSize(w);setMeasuredDimension(width,(width*H/W).roundToInt())}
- private fun color(c:Int,alpha:Int=255){p.color=c;p.alpha=alpha;p.shader=null;p.style=Paint.Style.FILL;p.strokeWidth=1f;p.setShadowLayer(0f,0f,0f,0);p.typeface=Typeface.DEFAULT}
+ private fun color(c:Int,alpha:Int=255){p.color=c;p.alpha=alpha;p.shader=null;p.style=Paint.Style.FILL;p.strokeWidth=1f;p.clearShadowLayer();p.typeface=Typeface.DEFAULT}
  private fun text(c:Canvas,s:String,x:Float,y:Float,size:Float,col:Int=soft,bold:Boolean=false,center:Boolean=false){
   color(col);p.textSize=size;p.typeface=Typeface.create("sans-serif",if(bold)Typeface.BOLD else Typeface.NORMAL);p.textAlign=if(center)Paint.Align.CENTER else Paint.Align.LEFT;c.drawText(s,x,y,p)
  }
  private fun rr(c:Canvas,x:Float,y:Float,w:Float,h:Float,r:Float=12f){
-  color(0xff100b07.toInt());p.shader=LinearGradient(x,y,x,y+h,intArrayOf(0xff292016.toInt(),0xff120c08.toInt(),0xff080605.toInt()),null,Shader.TileMode.CLAMP)
+  color(0xff110b07.toInt())
+  p.shader=LinearGradient(x,y,x+w*.45f,y+h,intArrayOf(0xff342016.toInt(),0xff1b110b.toInt(),0xff090707.toInt()),null,Shader.TileMode.CLAMP)
   c.drawRoundRect(x,y,x+w,y+h,r,r,p);p.shader=null
-  color(0xff9d602d.toInt(),195);p.style=Paint.Style.STROKE;p.strokeWidth=0.9f;c.drawRoundRect(x+.5f,y+.5f,x+w-.5f,y+h-.5f,r,r,p);p.style=Paint.Style.FILL
-  color(ink,25);p.style=Paint.Style.STROKE;p.strokeWidth=3f;c.drawLine(x+12,y+h-2,x+w-12,y+h-2,p);p.style=Paint.Style.FILL
+  color(0xffff9d37.toInt(),85);p.style=Paint.Style.STROKE;p.strokeWidth=1.1f
+  c.drawRoundRect(x+.6f,y+.6f,x+w-.6f,y+h-.6f,r,r,p)
+  p.style=Paint.Style.FILL
+  // Three translucent bottom glows rather than a flat underline.
+  for(i in 0..2){color(ink,if(i==0)38 else if(i==1)22 else 12);p.shader=LinearGradient(x,y+h-17-i*5,x,y+h,intArrayOf(0x00ff9a20,0x55ff9a20,0x00ff9a20),null,Shader.TileMode.CLAMP)
+   c.drawRoundRect(x+10,y+h-5-i*2,x+w-10,y+h-2+i*1.5f,4f,4f,p);p.shader=null}
  }
  private fun line(c:Canvas,x:Float,y:Float,xx:Float,yy:Float,col:Int=ink,weight:Float=2f){
   color(col);p.style=Paint.Style.STROKE;p.strokeCap=Paint.Cap.ROUND;p.strokeWidth=weight;c.drawLine(x,y,xx,yy,p);p.style=Paint.Style.FILL
@@ -59,45 +64,69 @@ class CockpitView(context: Context): View(context) {
   c.restore()
  }
  private fun card(c:Canvas,x:Float,y:Float,w:Float,h:Float,key:String,title:String,kind:String,large:Boolean=false){
-  rr(c,x,y,w,h,11f);glyph(c,kind,x+9,y+h*.36f,large.then(28f,21f))
-  text(c,title,x+(if(large)45f else 34f),y+22f,if(w<120)10f else 12f)
+  rr(c,x,y,w,h,11f)
+  val compact=w<132f
+  val iconSize=if(large)30f else 27f
+  val iconX=x+if(compact)9f else 13f
+  val titleX=x+if(compact)41f else 53f
+  glyph(c,kind,iconX,y+if(large)18f else 19f,iconSize)
+  val titleSize=if(title.length>17)9.7f else if(compact)11f else 12f
+  text(c,title,titleX,y+if(large)25f else 26f,titleSize)
   val value=values[key] ?: "—"
-  text(c,value,x+(if(large)45f else 34f),y+(if(large)55f else 48f),if(w<120)19f else 24f,ink,true)
-  if(large){color(0xff533117.toInt());c.drawRoundRect(x+10,y+h-12,x+w-10,y+h-7,4f,4f,p)
-   if(value!="—"){color(ink);c.drawRoundRect(x+10,y+h-12,x+w*.60f,y+h-7,4f,4f,p)}}
+  text(c,value,titleX,y+if(large)59f else 59f,if(compact)23f else 25f,ink,true)
+  if(large){
+   color(0xff55301b.toInt());c.drawRoundRect(x+11f,y+h-13f,x+w-11f,y+h-8f,4f,4f,p)
+   if(value!="—"){color(ink);p.shader=LinearGradient(x+11f,y,x+w*.68f,y,0xffff9c22.toInt(),0xffb55313.toInt(),Shader.TileMode.CLAMP);c.drawRoundRect(x+11f,y+h-13f,x+w*.68f,y+h-8f,4f,4f,p);p.shader=null}
+  }
  }
  private fun Boolean.then(a:Float,b:Float)=if(this)a else b
  private fun tach(c:Canvas){
-  val cx=114f;val cy=190f;val r=109f
-  arc(c,cx,cy,r,180f,180f,0xff79441e.toInt(),8f)
-  arc(c,cx,cy,r,180f,154f,ink,3.2f)
-  arc(c,cx,cy,r,334f,26f,red,6f)
-  for(i in 0..35){val angle=Math.PI+(Math.PI*i/35);val r1=if(i%5==0)89f else 97f;val x1=cx+cos(angle).toFloat()*r1;val y1=cy+sin(angle).toFloat()*r1;val x2=cx+cos(angle).toFloat()*104f;val y2=cy+sin(angle).toFloat()*104f;line(c,x1,y1,x2,y2,if(i>=30)red else ink,if(i%5==0)2.6f else 1.1f)}
-  for(i in 0..7){val a=Math.PI+Math.PI*i/7;val x=cx+cos(a).toFloat()*77f;val y=cy+sin(a).toFloat()*77f;text(c,i.toString(),x,y+4,17f,ink,true,true)}
-  val fresh=connected && received>0 && SystemClock.uptimeMillis()-received<2500
+  val cx=113f;val cy=198f;val r=108f
+  // Illuminated arc, smooth rounded needle and mathematically separated typography.
+  arc(c,cx,cy,r,180f,180f,0xff47220e.toInt(),9f)
+  arc(c,cx,cy,r,180f,151f,0xfff49a2c.toInt(),5f)
+  arc(c,cx,cy,r,331f,29f,red,6f)
+  for(i in 0..35){
+   val angle=Math.PI+Math.PI*i/35.0
+   val major=i%5==0
+   val inner=if(major)88f else 98f
+   line(c,cx+cos(angle).toFloat()*inner,cy+sin(angle).toFloat()*inner,cx+cos(angle).toFloat()*103f,cy+sin(angle).toFloat()*103f,if(i>=30)red else ink,if(major)2.5f else 1.05f)
+  }
+  for(i in 0..7){
+   val a=Math.PI+Math.PI*i/7.0
+   val x=cx+cos(a).toFloat()*75f;val y=cy+sin(a).toFloat()*75f
+   text(c,i.toString(),x,y+5f,16f,ink,true,true)
+  }
+  text(c,"×1000 об/мин",cx,151f,11f,soft,false,true)
+  val fresh=connected && received>0 && SystemClock.uptimeMillis()-received<5000
   val value=if(fresh)rpm.roundToInt().toString() else "—"
-  text(c,"×1000 об/мин",cx,111f,10f,soft,false,true)
-  text(c,value,cx,167f,39f,ink,true,true)
-  text(c,"об/мин",cx,185f,12f,soft,false,true)
-  if(fresh){val a=Math.PI+Math.PI*rpm/7000f;line(c,cx,cy,cx+cos(a).toFloat()*92f,cy+sin(a).toFloat()*92f,ink,3.5f);arc(c,cx,cy,4f,0f,360f,ink,2f)}
-  if(fresh)postInvalidateDelayed(40L)
+  text(c,value,cx,189f,37f,ink,true,true)
+  text(c,"об/мин",cx,207f,11f,soft,false,true)
+  if(fresh){
+   val a=Math.PI+Math.PI*rpm/7000.0
+   val nx=cx+cos(a).toFloat()*93f;val ny=cy+sin(a).toFloat()*93f
+   line(c,cx,cy,nx,ny,0xff813b10.toInt(),6f)
+   line(c,cx,cy,nx,ny,0xffffae31.toInt(),2.8f)
+   arc(c,cx,cy,3.5f,0f,360f,ink,2f)
+   if(SystemClock.uptimeMillis()-tick<240)postInvalidateDelayed(16L)
+  }
  }
  override fun onDraw(c:Canvas){
   super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
   // Hero: 2:1 tachometer and twin right-side instruments.
   tach(c)
-  card(c,230f,10f,128f,86f,"Скорость","Скорость","speed")
-  card(c,230f,104f,128f,86f,"ДМРВ","Расход воздуха","engine")
-  card(c,2f,207f,114f,90f,"ОЖ","ОЖ","temp",true)
-  card(c,123f,207f,114f,90f,"Напряжение","Напряжение","battery",true)
-  card(c,244f,207f,114f,90f,"Дроссель","Дроссель","throttle",true)
-  card(c,2f,305f,175f,77f,"Воздух","Темп. воздуха","air")
-  card(c,184f,305f,174f,77f,"Давление","Давление во впуске","pressure")
-  rr(c,2f,392f,356f,191f,13f)
-  glyph(c,"fuel",14f,406f,25f)
-  text(c,"Топливные коррекции",47f,425f,19f,ink,true)
-  line(c,10f,440f,349f,440f,0xff6c3e1a.toInt(),1f)
-  for(i in 0..1){val y=446f+i*65f;val group=if(i==0)"1–3" else "4–6"
+  card(c,231f,13f,127f,89f,"Скорость","Скорость","speed")
+  card(c,231f,111f,127f,89f,"ДМРВ","Расход воздуха","engine")
+  card(c,2f,215f,114f,87f,"ОЖ","ОЖ","temp",true)
+  card(c,123f,215f,114f,87f,"Напряжение","Напряжение","battery",true)
+  card(c,244f,215f,114f,87f,"Дроссель","Дроссель","throttle",true)
+  card(c,2f,310f,175f,79f,"Воздух","Темп. воздуха","air")
+  card(c,184f,310f,174f,79f,"Давление","Давление во впуске","pressure")
+  rr(c,2f,397f,356f,189f,13f)
+  glyph(c,"fuel",14f,411f,25f)
+  text(c,"Топливные коррекции",47f,430f,19f,ink,true)
+  line(c,10f,445f,349f,445f,0xff6c3e1a.toInt(),1f)
+  for(i in 0..1){val y=451f+i*65f;val group=if(i==0)"1–3" else "4–6"
    text(c,"Цилиндры "+group,12f,y+36f,14f,ink,true)
    line(c,123f,y+7f,123f,y+57f,0xff5b361b.toInt(),1f)
    line(c,237f,y+7f,237f,y+57f,0xff5b361b.toInt(),1f)
@@ -105,9 +134,9 @@ class CockpitView(context: Context): View(context) {
     text(c,if(j==0)"STFT" else "LTFT",x,y+20f,12f,soft,false,true)
     text(c,v,x,y+44f,20f,if(v=="—")ink else if(v.startsWith("+")||v.startsWith("-"))green else ink,true,true)
    }
-   if(i==0)line(c,10f,510f,350f,510f,0xff5b361b.toInt(),1f)
+   if(i==0)line(c,10f,515f,350f,515f,0xff5b361b.toInt(),1f)
   }
-  text(c,if(connected)"●  ЭБУ подключён" else "●  Ожидание подключения ELM327",12f,606f,13f,if(connected)green else soft)
+  
   c.restore()
  }
 }
