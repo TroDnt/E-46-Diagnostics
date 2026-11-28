@@ -119,8 +119,12 @@ class CockpitView(context: Context): View(context) {
   }
   for(i in 0..7){
    val a=Math.PI+Math.PI*i/7.0
-   text(c,i.toString(),cx+cos(a).toFloat()*74f,cy+sin(a).toFloat()*74f+5f,16f,ink,true,true)
+   val nx=cx+cos(a).toFloat()*77f
+   val ny=cy+sin(a).toFloat()*77f+5f
+   text(c,i.toString(),nx,ny,14f,if(i>=6)0xffff7045.toInt() else ink,true,true)
   }
+  // Small luminous center hub and needle live underneath the digital panel.
+  color(0xffb76a2b.toInt());p.setShadowLayer(7f,0f,0f,ink);c.drawCircle(cx,cy,5f,p);p.clearShadowLayer()
   // The needle lives beneath an opaque center pod, never over the digits.
   val fresh=connected && received>0 && SystemClock.uptimeMillis()-received<5000
   if(fresh){
