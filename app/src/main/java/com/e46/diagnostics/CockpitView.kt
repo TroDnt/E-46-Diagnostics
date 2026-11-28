@@ -133,7 +133,7 @@ class CockpitView(context: Context): View(context) {
   val value=if(fresh)rpm.roundToInt().toString() else "—"
   text(c,value,cx,cy+1f,39f,ink,true,true)
   text(c,"об/мин",cx,cy+17f,11f,soft,false,true)
-  if(connected && received>0)postInvalidateDelayed(if(SystemClock.uptimeMillis()-tick<440)16L else 1000L)
+  if(connected)postInvalidateDelayed(if(received>0 && SystemClock.uptimeMillis()-tick<440)16L else 1000L)
  }
  override fun onDraw(c:Canvas){
   super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
