@@ -83,10 +83,20 @@ class CockpitView(context: Context): View(context) {
   val compact=w<132f
   val value=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—"
   if(compact && !large){
-   // Two vertically stacked instruments to the right of the tachometer.
-   glyph(c,kind,x+9f,y+18f,28f)
-   fittedText(c,title,x+43f,y+26f,w-49f,12f,soft)
-   fittedText(c,value,x+43f,y+60f,w-49f,28f,ink,true)
+   // Reference: the speedometer is a giant digit at the right, not a
+   // generic label/value tile. MAF uses a separate engine-icon layout.
+   if(kind=="speed"){
+    glyph(c,kind,x+11f,y+22f,30f)
+    val number=value.substringBefore(" ").trim()
+    color(ink);p.typeface=Typeface.create("sans-serif",Typeface.BOLD);p.textSize=40f
+    while(p.textSize>19f && p.measureText(number)>48f)p.textSize-=1f
+    p.textAlign=Paint.Align.RIGHT;c.drawText(number,x+w-37f,y+55f,p)
+    text(c,"км/ч",x+w-34f,y+55f,11f,ink)
+   }else{
+    glyph(c,kind,x+9f,y+21f,29f)
+    fittedText(c,title,x+44f,y+29f,w-50f,12f,soft)
+    fittedText(c,value,x+44f,y+60f,w-50f,24f,ink,true)
+   }
   }else if(large){
    // Reference: prominent icon, label and number, illuminated progress rail.
    glyph(c,kind,x+12f,y+12f,29f)
