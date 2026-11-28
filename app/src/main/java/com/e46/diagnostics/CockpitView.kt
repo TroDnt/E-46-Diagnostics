@@ -63,23 +63,32 @@ class CockpitView(context: Context): View(context) {
   }
   c.restore()
  }
+ private fun fittedText(c:Canvas,value:String,x:Float,y:Float,maxWidth:Float,desiredSize:Float,col:Int,bold:Boolean=false){
+  color(col);p.typeface=Typeface.create("sans-serif",if(bold)Typeface.BOLD else Typeface.NORMAL)
+  var size=desiredSize
+  p.textSize=size
+  while(size>9f && p.measureText(value)>maxWidth){size-=0.6f;p.textSize=size}
+  p.textAlign=Paint.Align.LEFT;c.drawText(value,x,y,p)
+ }
  private fun card(c:Canvas,x:Float,y:Float,w:Float,h:Float,key:String,title:String,kind:String,large:Boolean=false){
   rr(c,x,y,w,h,11f)
   val compact=w<132f
-  val iconSize=if(large)30f else 27f
+  val iconSize=if(large)27f else 24f
   val iconX=x+if(compact)9f else 13f
-  val titleX=x+if(compact)41f else 53f
-  glyph(c,kind,iconX,y+if(large)18f else 19f,iconSize)
-  val titleSize=if(title.length>17)9.7f else if(compact)11f else 12f
-  text(c,title,titleX,y+if(large)25f else 26f,titleSize)
+  val titleX=x+if(compact)41f else 51f
+  glyph(c,kind,iconX,y+19f,iconSize)
+  val titleSize=if(title.length>17)9.7f else if(compact)10.8f else 12f
+  fittedText(c,title,titleX,y+26f,w-(titleX-x)-7f,titleSize,soft)
   val value=values[key] ?: "—"
-  text(c,value,titleX,y+if(large)59f else 59f,if(compact)23f else 25f,ink,true)
+  fittedText(c,value,titleX,y+59f,w-(titleX-x)-7f,if(compact)23f else 25f,ink,true)
   if(large){
    color(0xff55301b.toInt());c.drawRoundRect(x+11f,y+h-13f,x+w-11f,y+h-8f,4f,4f,p)
-   if(value!="—"){color(ink);p.shader=LinearGradient(x+11f,y,x+w*.68f,y,0xffff9c22.toInt(),0xffb55313.toInt(),Shader.TileMode.CLAMP);c.drawRoundRect(x+11f,y+h-13f,x+w*.68f,y+h-8f,4f,4f,p);p.shader=null}
+   if(value!="—"){
+    color(ink);p.shader=LinearGradient(x+11f,y,x+w*.68f,y,0xffff9c22.toInt(),0xffb55313.toInt(),Shader.TileMode.CLAMP)
+    c.drawRoundRect(x+11f,y+h-13f,x+w*.68f,y+h-8f,4f,4f,p);p.shader=null
+   }
   }
  }
- 
  private fun tach(c:Canvas){
   val cx=113f;val cy=164f;val r=109f
   // True half-circle dial, with three blurred luminous rings.
