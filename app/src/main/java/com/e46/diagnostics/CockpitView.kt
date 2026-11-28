@@ -106,7 +106,7 @@ class CockpitView(context: Context): View(context) {
   }
  }
  private fun tach(c:Canvas){
-  val cx=113f;val cy=168f;val r=108f
+  val cx=113f;val cy=117f;val r=109f
   // A recessed dial face makes the scale readable against the black dashboard.
   color(0xff080503.toInt());p.shader=RadialGradient(cx,cy-26f,r, intArrayOf(0xff26150a.toInt(),0xff100905.toInt(),0xff050403.toInt()),null,Shader.TileMode.CLAMP)
   c.drawArc(cx-r+5f,cy-r+5f,cx+r-5f,cy+r-5f,180f,180f,true,p);p.shader=null
@@ -146,16 +146,17 @@ class CockpitView(context: Context): View(context) {
    p.setShadowLayer(9f,0f,0f,ink);c.drawLine(cx,cy,nx,ny,p);p.clearShadowLayer()
    line(c,cx,cy,nx,ny,0xffffb344.toInt(),3f)
   }
-  // The center display overlays the needle, as on the supplied dashboard reference.
-  // Recessed black center panel like the reference, masking needle and ticks.
-  color(0xff050403.toInt())
-  c.drawRoundRect(cx-55f,cy-48f,cx+55f,cy+5f,29f,29f,p)
-  color(0xff8d4b1d.toInt(),145);p.style=Paint.Style.STROKE;p.strokeWidth=1.2f
-  c.drawArc(cx-55f,cy-48f,cx+55f,cy+55f,192f,157f,false,p);p.style=Paint.Style.FILL
-  text(c,"×1000 об/мин",cx,cy-46f,10.5f,soft,false,true)
+  // The original image has an open semicircle and a separate dark
+  // digital pod BELOW the spindle, not a panel covering the upper scale.
+  val podY=153f
+  color(0xff070403.toInt())
+  c.drawRoundRect(cx-56f,podY-29f,cx+56f,podY+23f,28f,28f,p)
+  color(0xff9c5526.toInt(),155);p.style=Paint.Style.STROKE;p.strokeWidth=1.25f
+  c.drawArc(cx-56f,podY-29f,cx+56f,podY+58f,190f,160f,false,p);p.style=Paint.Style.FILL
+  text(c,"×1000 об/мин",cx,111f,10.5f,soft,false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
-  text(c,value,cx,cy-6f,43f,ink,true,true)
-  text(c,"об/мин",cx,cy+12f,11f,soft,false,true)
+  text(c,value,cx,157f,40f,ink,true,true)
+  text(c,"об/мин",cx,173f,11f,soft,false,true)
   if(connected)postInvalidateDelayed(if(received>0 && SystemClock.uptimeMillis()-tick<440)16L else 1000L)
  }
  override fun onDraw(c:Canvas){
