@@ -8,7 +8,8 @@ import kotlin.math.*
 
 /** Scalable, entirely custom-painted classic BMW cockpit. No placeholder values are faked. */
 class CockpitView(context: Context): View(context) {
- private val p=Paint(3)
+ private val p=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+ init { setLayerType(View.LAYER_TYPE_SOFTWARE,null) }
  private val values=mutableMapOf<String,String>()
  private val ink=Color.rgb(255,161,52)
  private val soft=Color.rgb(242,203,164)
