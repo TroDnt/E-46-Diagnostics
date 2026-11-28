@@ -72,13 +72,13 @@ class MainActivity : Activity() {
  button(settings,"Поделиться журналом"){startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,journal.toString())},"Журнал диагностики"))}
  button(settings,"Сохранить журнал"){startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="text/plain";putExtra(Intent.EXTRA_TITLE,"e46-log.txt")},22)}
  log=label("",12f);log.setTextIsSelectable(true);settings.addView(log)
- val nav=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;setPadding(dp(2),dp(5),dp(2),dp(5));background=surface(0xff100b07.toInt(),0xff613617.toInt(),14)};root.addView(nav)
- val tabs=listOf("◴" to "Приборы","⚠" to "Ошибки","▦" to "Блоки","⚙" to "Настройки")
- val tabViews=mutableListOf<TextView>()
- tabs.forEachIndexed{i,(symbol,title)->
-  val tab=TextView(this).apply{gravity=Gravity.CENTER;text="$symbol\n$title";textSize=12f;setLineSpacing(dp(3).toFloat(),1f);setTextColor(if(i==0)0xffffa43e.toInt() else 0xffc9b5a0.toInt());background=surface(if(i==0)0xff34200f.toInt() else 0xff100b07.toInt(),if(i==0)0xffa45b19.toInt() else 0xff100b07.toInt(),10);setOnClickListener{pollingEnabled=(i==0);screens.forEachIndexed{j,v->v.visibility=if(i==j)View.VISIBLE else View.GONE};tabViews.forEachIndexed{j,b->b.setTextColor(if(j==i)0xffffa43e.toInt() else 0xffc9b5a0.toInt());b.background=surface(if(j==i)0xff34200f.toInt() else 0xff100b07.toInt(),if(j==i)0xffa45b19.toInt() else 0xff100b07.toInt(),10)};if(i==3)log.text=journal.toString();scroll.scrollTo(0,0)}}
-  nav.addView(tab,LinearLayout.LayoutParams(0,dp(58),1f).apply{setMargins(dp(1),0,dp(1),0)});tabViews.add(tab)
+ val nav=ClassicTabs(this){i->
+  pollingEnabled=(i==0)
+  screens.forEachIndexed{j,v->v.visibility=if(i==j)View.VISIBLE else View.GONE}
+  if(i==3)log.text=journal.toString()
+  scroll.scrollTo(0,0)
  }
+ root.addView(nav,LinearLayout.LayoutParams(-1,dp(80)))
  if(getPreferences(0).contains("adapter")) choose()
  }
  override fun onStart(){super.onStart();active=true;handler.post(poll)}
