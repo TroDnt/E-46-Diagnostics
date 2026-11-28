@@ -81,29 +81,32 @@ class CockpitView(context: Context): View(context) {
  private fun card(c:Canvas,x:Float,y:Float,w:Float,h:Float,key:String,title:String,kind:String,large:Boolean=false){
   rr(c,x,y,w,h,11f)
   val compact=w<132f
-  val iconSize=if(large)24f else 24f
-  val iconX=x+11f
-  glyph(c,kind,iconX,y+12f,iconSize)
-  val titleX=x+if(compact)42f else 51f
-  fittedText(c,title,titleX,y+27f,w-(titleX-x)-7f,if(title.length>17)10f else 11f,soft)
   val value=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—"
-  if(compact){
-   // All of the lower half belongs to the reading, not just the narrow
-   // space to the right of the icon. This keeps units legible on small phones.
-   fittedText(c,value,x+11f,y+65f,w-22f,if(large)24f else 25f,ink,true)
+  if(compact && !large){
+   // Two vertically stacked instruments to the right of the tachometer.
+   glyph(c,kind,x+9f,y+18f,28f)
+   fittedText(c,title,x+43f,y+26f,w-49f,12f,soft)
+   fittedText(c,value,x+43f,y+60f,w-49f,28f,ink,true)
+  }else if(large){
+   // Reference: prominent icon, label and number, illuminated progress rail.
+   glyph(c,kind,x+12f,y+12f,29f)
+   fittedText(c,title,x+47f,y+28f,w-52f,13f,soft)
+   fittedText(c,value,x+47f,y+66f,w-53f,25f,ink,true)
   }else{
-   fittedText(c,value,x+51f,y+59f,w-60f,25f,ink,true)
+   glyph(c,kind,x+15f,y+18f,31f)
+   fittedText(c,title,x+66f,y+29f,w-73f,13f,soft)
+   fittedText(c,value,x+66f,y+61f,w-73f,26f,ink,true)
   }
   if(large){
-   color(0xff55301b.toInt());c.drawRoundRect(x+11f,y+h-11f,x+w-11f,y+h-8f,3f,3f,p)
+   color(0xff56301a.toInt());c.drawRoundRect(x+13f,y+h-13f,x+w-13f,y+h-7f,4f,4f,p)
    if(value!="—"){
-    color(ink);p.shader=LinearGradient(x+11f,y,x+w*.68f,y,0xffff9c22.toInt(),0xffb55313.toInt(),Shader.TileMode.CLAMP)
-    c.drawRoundRect(x+11f,y+h-11f,x+w*.68f,y+h-8f,3f,3f,p);p.shader=null
+    color(ink);p.shader=LinearGradient(x+13f,y,x+w*.75f,y,0xffffae34.toInt(),0xffa64d0c.toInt(),Shader.TileMode.CLAMP)
+    c.drawRoundRect(x+13f,y+h-13f,x+w*.75f,y+h-7f,4f,4f,p);p.shader=null
    }
   }
  }
  private fun tach(c:Canvas){
-  val cx=113f;val cy=149f;val r=109f
+  val cx=113f;val cy=168f;val r=108f
   // A recessed dial face makes the scale readable against the black dashboard.
   color(0xff080503.toInt());p.shader=RadialGradient(cx,cy-26f,r, intArrayOf(0xff26150a.toInt(),0xff100905.toInt(),0xff050403.toInt()),null,Shader.TileMode.CLAMP)
   c.drawArc(cx-r+5f,cy-r+5f,cx+r-5f,cy+r-5f,180f,180f,true,p);p.shader=null
@@ -143,16 +146,16 @@ class CockpitView(context: Context): View(context) {
    p.setShadowLayer(9f,0f,0f,ink);c.drawLine(cx,cy,nx,ny,p);p.clearShadowLayer()
    line(c,cx,cy,nx,ny,0xffffb344.toInt(),3f)
   }
-  // The digital pod ends above the next card row, avoiding visual overlap.
+  // The center display overlays the needle, as on the supplied dashboard reference.
   // Recessed black center panel like the reference, masking needle and ticks.
   color(0xff050403.toInt())
-  c.drawRoundRect(cx-52f,cy-47f,cx+52f,cy+21f,35f,35f,p)
+  c.drawRoundRect(cx-55f,cy-48f,cx+55f,cy+5f,29f,29f,p)
   color(0xff8d4b1d.toInt(),145);p.style=Paint.Style.STROKE;p.strokeWidth=1.2f
-  c.drawArc(cx-52f,cy-47f,cx+52f,cy+51f,192f,157f,false,p);p.style=Paint.Style.FILL
-  text(c,"×1000 об/мин",cx,cy-30f,10.5f,soft,false,true)
+  c.drawArc(cx-55f,cy-48f,cx+55f,cy+55f,192f,157f,false,p);p.style=Paint.Style.FILL
+  text(c,"×1000 об/мин",cx,cy-46f,10.5f,soft,false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
-  text(c,value,cx,cy+1f,39f,ink,true,true)
-  text(c,"об/мин",cx,cy+17f,11f,soft,false,true)
+  text(c,value,cx,cy-6f,43f,ink,true,true)
+  text(c,"об/мин",cx,cy+12f,11f,soft,false,true)
   if(connected)postInvalidateDelayed(if(received>0 && SystemClock.uptimeMillis()-tick<440)16L else 1000L)
  }
  override fun onDraw(c:Canvas){
