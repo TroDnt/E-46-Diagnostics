@@ -81,36 +81,48 @@ class CockpitView(context: Context): View(context) {
  }
  
  private fun tach(c:Canvas){
-  val cx=113f;val cy=198f;val r=108f
-  // Illuminated arc, smooth rounded needle and mathematically separated typography.
-  arc(c,cx,cy,r,180f,180f,0xff47220e.toInt(),9f)
-  for(i in 0..3){arc(c,cx,cy,r+0.5f,180f,150f,0x33ff8e20,12f-i*2f)}
-  arc(c,cx,cy,r,180f,151f,0xfff49a2c.toInt(),5f)
-  arc(c,cx,cy,r,331f,29f,red,6f)
+  val cx=113f;val cy=201f;val r=109f
+  // True half-circle dial, with three blurred luminous rings.
+  for(i in 0..3){
+   color(ink,if(i==0)24 else if(i==1)31 else if(i==2)42 else 65)
+   p.style=Paint.Style.STROKE;p.strokeWidth=14f-i*2.7f;p.strokeCap=Paint.Cap.ROUND
+   p.setShadowLayer(7f+i*1.8f,0f,0f,ink)
+   c.drawArc(cx-r,cy-r,cx+r,cy+r,180f,152f,false,p)
+   p.clearShadowLayer();p.style=Paint.Style.FILL
+  }
+  arc(c,cx,cy,r,180f,152f,0xffffa53a.toInt(),4.2f)
+  arc(c,cx,cy,r,332f,28f,red,6.2f)
   for(i in 0..35){
    val angle=Math.PI+Math.PI*i/35.0
    val major=i%5==0
-   val inner=if(major)88f else 98f
-   line(c,cx+cos(angle).toFloat()*inner,cy+sin(angle).toFloat()*inner,cx+cos(angle).toFloat()*103f,cy+sin(angle).toFloat()*103f,if(i>=30)red else ink,if(major)2.5f else 1.05f)
+   val inner=if(major)88f else 97f
+   line(c,cx+cos(angle).toFloat()*inner,cy+sin(angle).toFloat()*inner,
+     cx+cos(angle).toFloat()*103f,cy+sin(angle).toFloat()*103f,
+     if(i>=30)red else ink,if(major)2.8f else 1.05f)
   }
   for(i in 0..7){
    val a=Math.PI+Math.PI*i/7.0
-   val x=cx+cos(a).toFloat()*75f;val y=cy+sin(a).toFloat()*75f
-   text(c,i.toString(),x,y+5f,16f,ink,true,true)
+   text(c,i.toString(),cx+cos(a).toFloat()*74f,cy+sin(a).toFloat()*74f+5f,16f,ink,true,true)
   }
-  text(c,"×1000 об/мин",cx,147f,10f,soft,false,true)
+  // The needle lives beneath an opaque center pod, never over the digits.
   val fresh=connected && received>0 && SystemClock.uptimeMillis()-received<5000
-  val value=if(fresh)rpm.roundToInt().toString() else "—"
-  text(c,value,cx,186f,37f,ink,true,true)
-  text(c,"об/мин",cx,205f,11f,soft,false,true)
   if(fresh){
    val a=Math.PI+Math.PI*rpm/7000.0
-   val nx=cx+cos(a).toFloat()*93f;val ny=cy+sin(a).toFloat()*93f
-   line(c,cx,cy,nx,ny,0xff813b10.toInt(),7f)
-   line(c,cx,cy,nx,ny,0xffffae31.toInt(),2.8f)
-   arc(c,cx,cy,3.5f,0f,360f,ink,2f)
-   if(SystemClock.uptimeMillis()-tick<440)postInvalidateDelayed(16L)
+   val nx=cx+cos(a).toFloat()*95f;val ny=cy+sin(a).toFloat()*95f
+   color(ink,85);p.style=Paint.Style.STROKE;p.strokeWidth=9f;p.strokeCap=Paint.Cap.ROUND
+   p.setShadowLayer(9f,0f,0f,ink);c.drawLine(cx,cy,nx,ny,p);p.clearShadowLayer()
+   line(c,cx,cy,nx,ny,0xffffb344.toInt(),3f)
   }
+  // Recessed black center panel like the reference, masking needle and ticks.
+  color(0xff050403.toInt())
+  c.drawRoundRect(cx-61f,cy-72f,cx+61f,cy+21f,35f,35f,p)
+  color(0xff8d4b1d.toInt(),145);p.style=Paint.Style.STROKE;p.strokeWidth=1.2f
+  c.drawArc(cx-61f,cy-72f,cx+61f,cy+51f,192f,157f,false,p);p.style=Paint.Style.FILL
+  text(c,"×1000 об/мин",cx,cy-50f,10.5f,soft,false,true)
+  val value=if(fresh)rpm.roundToInt().toString() else "—"
+  text(c,value,cx,cy-9f,39f,ink,true,true)
+  text(c,"об/мин",cx,cy+11f,11f,soft,false,true)
+  if(fresh && SystemClock.uptimeMillis()-tick<440)postInvalidateDelayed(16L)
  }
  override fun onDraw(c:Canvas){
   super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
