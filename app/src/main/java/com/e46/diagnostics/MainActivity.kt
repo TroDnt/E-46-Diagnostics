@@ -6,6 +6,8 @@ import android.content.*
 import android.content.pm.PackageManager
 import android.os.*
 import android.widget.*
+import android.view.View
+import android.view.WindowInsets
 import java.util.UUID
 import java.util.concurrent.Executors
 class MainActivity : Activity() {
@@ -34,6 +36,7 @@ class MainActivity : Activity() {
  window.statusBarColor=0xff101820.toInt();window.navigationBarColor=0xff101820.toInt()
  val root=panel().apply{setBackgroundColor(0xff101820.toInt());setPadding(dp(12),dp(12),dp(12),dp(8))}
  setContentView(root)
+ root.setOnApplyWindowInsetsListener { view, insets -> val navBottom=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else insets.systemWindowInsetBottom;view.setPadding(dp(12),dp(12),dp(12),navBottom+dp(12));insets }
  root.addView(label("BMW E46 • 320i",24f))
  status=label("Не подключено",14f,0xff65d99a.toInt());root.addView(status)
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
