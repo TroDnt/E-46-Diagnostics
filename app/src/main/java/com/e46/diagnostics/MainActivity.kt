@@ -57,14 +57,15 @@ class MainActivity : Activity() {
  val dash=panel();val errors=panel();val blocks=panel();val settings=panel()
  val screens=listOf(dash,errors,blocks,settings)
  screens.forEach{pages.addView(it);it.visibility=android.view.View.GONE};dash.visibility=android.view.View.VISIBLE
- dash.addView(label("BMW CLASSIC   /   ДАННЫЕ ЭБУ",11f,0xffd88a3d.toInt()).apply{setPadding(dp(4),dp(3),0,dp(2))})
- val connectButton=Button(this).apply{text="ПОДКЛЮЧИТЬ ELM327";textSize=12f;isAllCaps=false;setTextColor(0xffffd9a4.toInt());backgroundTintList=android.content.res.ColorStateList.valueOf(0xff59300d.toInt());setOnClickListener{choose()}}
+ dash.addView(label("BMW CLASSIC   •   ДИАГНОСТИКА В РЕАЛЬНОМ ВРЕМЕНИ",10f,0xffd88a3d.toInt()).apply{setPadding(dp(4),dp(3),0,dp(2))})
+ val connectButton=Button(this).apply{text="⌁   ПОДКЛЮЧИТЬ ELM327";textSize=12f;isAllCaps=false;setTextColor(0xffffd9a4.toInt());backgroundTintList=android.content.res.ColorStateList.valueOf(0xff59300d.toInt());setOnClickListener{choose()}}
  dash.addView(connectButton,LinearLayout.LayoutParams(-1,dp(40)))
  tach=AmberTachometer(this);dash.addView(tach,LinearLayout.LayoutParams(-1,-2))
+ dash.addView(label("ОБОРОТЫ ДВИГАТЕЛЯ  •  RPM × 1000",10f,0xff8f6a47.toInt()).apply{gravity=Gravity.CENTER;setPadding(0,0,0,dp(3))})
  val names=listOf("ОЖ","Напряжение","Скорость","ДМРВ","Воздух","Дроссель")
- val titles=mapOf("ОЖ" to "Охлаждающая жидкость","Напряжение" to "Напряжение","Скорость" to "Скорость","ДМРВ" to "Расход воздуха","Воздух" to "Темп. воздуха","Дроссель" to "Дроссель")
+ val titles=mapOf("ОЖ" to "Темп. ОЖ","Напряжение" to "Напряжение","Скорость" to "Скорость","ДМРВ" to "Расход воздуха","Воздух" to "Темп. воздуха","Дроссель" to "Дроссель")
  val symbols=mapOf("ОЖ" to "♨","Напряжение" to "ϟ","Скорость" to "➤","ДМРВ" to "≋","Воздух" to "☼","Дроссель" to "◉")
- for(pair in names.chunked(2)){val row=LinearLayout(this);dash.addView(row);for(key in pair){val tile=panel().apply{setPadding(dp(6),dp(3),dp(6),dp(3));background=surface()};row.addView(tile,LinearLayout.LayoutParams(0,dp(69),1f).apply{setMargins(dp(3),dp(2),dp(3),dp(2))});val head=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL};head.addView(label(symbols[key] ?: "•",15f,0xffff952b.toInt()).apply{setPadding(dp(2),dp(2),dp(4),dp(2))});head.addView(label(titles[key] ?: key,10f,0xffd5b99a.toInt()).apply{setPadding(dp(1),dp(2),0,dp(2))});tile.addView(head);val v=label("—",19f,0xffff9b26.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)};tile.addView(v);tiles[key]=v}}
+ for(pair in names.chunked(3)){val row=LinearLayout(this);dash.addView(row);for(key in pair){val tile=panel().apply{setPadding(dp(6),dp(3),dp(6),dp(3));background=surface()};row.addView(tile,LinearLayout.LayoutParams(0,dp(81),1f).apply{setMargins(dp(3),dp(2),dp(3),dp(2))});val head=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL};head.addView(label(symbols[key] ?: "•",13f,0xffff952b.toInt()).apply{setPadding(dp(2),dp(2),dp(4),dp(2))});head.addView(label(titles[key] ?: key,9f,0xffd5b99a.toInt()).apply{setPadding(dp(1),dp(2),0,dp(2))});tile.addView(head);val v=label("—",20f,0xffff9b26.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)};tile.addView(v);tiles[key]=v}}
  dash.addView(space(3))
  val fuel=panel().apply{background=surface(0xff110b06.toInt(),0xff8c4b19.toInt(),14);setPadding(dp(6),dp(3),dp(6),dp(4))};dash.addView(fuel)
  fuel.addView(label("◈  ТОПЛИВНЫЕ КОРРЕКЦИИ",15f,0xffffa443.toInt()).apply{setTypeface(null,Typeface.BOLD)})
