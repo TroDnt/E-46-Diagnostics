@@ -21,10 +21,10 @@ class CockpitView(context: Context): View(context) {
  private var tick=0L
  private var received=0L
  private var connected=false
- private var lastFrame=0L
  private val W=360f
  private val H=543f
  private val metricUpdated=mutableMapOf<String,Long>()
+ private fun trimColor(v:String):Int { val n=v.replace("%","").replace(",",".").trim().toFloatOrNull() ?: return ink;return when { kotlin.math.abs(n)>=15f -> red; kotlin.math.abs(n)>=8f -> 0xffffc15b.toInt();else -> green } }
  fun metric(key:String,value:String){values[key]=value;metricUpdated[key]=SystemClock.uptimeMillis();invalidate()}
  fun connection(value:Boolean){connected=value;if(!value){values.clear();metricUpdated.clear();received=0L;rpm=0f;target=0f};invalidate()}
  fun rpm(value:Float){if(!value.isFinite())return;updateNeedle();from=rpm;target=value.coerceIn(0f,7000f);tick=SystemClock.uptimeMillis();received=tick;invalidate()}
@@ -162,7 +162,7 @@ class CockpitView(context: Context): View(context) {
    line(c,237f,y+7f,237f,y+57f,0xff5b361b.toInt(),1f)
    for(j in 0..1){val key=(if(j==0)"Краткосрочная " else "Долгосрочная ")+group;val v=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—";val x=if(j==0)180f else 295f
     text(c,if(j==0)"STFT" else "LTFT",x,y+20f,12f,soft,false,true)
-    text(c,v,x,y+44f,20f,if(v=="—")ink else if(v.startsWith("+")||v.startsWith("-"))green else ink,true,true)
+    text(c,v,x,y+44f,20f,if(v=="—")ink else trimColor(v),true,true)
    }
    if(i==0)line(c,10f,475f,350f,475f,0xff5b361b.toInt(),1f)
   }
