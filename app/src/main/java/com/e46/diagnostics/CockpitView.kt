@@ -41,9 +41,14 @@ class CockpitView(context: Context): View(context) {
   color(0xffff9d37.toInt(),85);p.style=Paint.Style.STROKE;p.strokeWidth=1.1f
   c.drawRoundRect(x+.6f,y+.6f,x+w-.6f,y+h-.6f,r,r,p)
   p.style=Paint.Style.FILL
-  // Three translucent bottom glows rather than a flat underline.
-  for(i in 0..2){color(ink,if(i==0)38 else if(i==1)22 else 12);p.shader=LinearGradient(x,y+h-17-i*5,x,y+h,intArrayOf(0x00ff9a20,0x55ff9a20,0x00ff9a20),null,Shader.TileMode.CLAMP)
-   c.drawRoundRect(x+10,y+h-5-i*2,x+w-10,y+h-2+i*1.5f,4f,4f,p);p.shader=null}
+  // Diffused warm light at the lower edge, rather than a solid orange stripe.
+  color(0xffff8b22.toInt(),155)
+  p.setShadowLayer(12f,0f,-2f,0xaaff6d10.toInt())
+  c.drawRoundRect(x+14f,y+h-4f,x+w-14f,y+h-2.5f,2f,2f,p)
+  p.clearShadowLayer()
+  p.shader=LinearGradient(x,y+h-22f,x,y+h,intArrayOf(0x00ff8d1e,0x15ff8d1e,0x44ff8d1e),null,Shader.TileMode.CLAMP)
+  c.drawRoundRect(x+12f,y+h-21f,x+w-12f,y+h-3f,6f,6f,p)
+  p.shader=null
  }
  private fun line(c:Canvas,x:Float,y:Float,xx:Float,yy:Float,col:Int=ink,weight:Float=2f){
   color(col);p.style=Paint.Style.STROKE;p.strokeCap=Paint.Cap.ROUND;p.strokeWidth=weight;c.drawLine(x,y,xx,yy,p);p.style=Paint.Style.FILL
