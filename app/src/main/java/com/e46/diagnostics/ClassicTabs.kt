@@ -33,9 +33,12 @@ class ClassicTabs(context:Context,private val onSelect:(Int)->Unit):View(context
     paint.color=0xff3d240f.toInt();paint.shader=LinearGradient(x,0f,x,80f,0xff5a3415.toInt(),0xff241006.toInt(),Shader.TileMode.CLAMP)
     c.drawRoundRect(x+3f,4f,x+87f,76f,12f,12f,paint);paint.shader=null
     paint.color=amber;paint.alpha=150;paint.style=Paint.Style.STROKE;paint.strokeWidth=1f;c.drawRoundRect(x+3f,4f,x+87f,76f,12f,12f,paint);paint.style=Paint.Style.FILL;paint.alpha=255
-    paint.color=amber;paint.setShadowLayer(7f,0f,0f,amber);c.drawRoundRect(x+13f,74f,x+77f,76f,2f,2f,paint);paint.clearShadowLayer()
+    paint.color=amber;paint.setShadowLayer(10f,0f,0f,amber);c.drawRoundRect(x+12f,73f,x+78f,77f,2f,2f,paint);paint.clearShadowLayer()
+    paint.shader=LinearGradient(x,0f,x,80f,intArrayOf(0x00ff9a2a,0x16ff9a2a,0x55ff9a2a),null,Shader.TileMode.CLAMP)
+    c.drawRoundRect(x+4f,47f,x+86f,76f,10f,10f,paint);paint.shader=null
    }else if(i>0){paint.color=0xff493121.toInt();c.drawRect(x,14f,x+.6f,65f,paint)}
    c.save();c.translate(x+45f,27f)
+   if(i==selected)paint.setShadowLayer(5f,0f,0f,amber)
    paint.color=if(i==selected)amber else cream
    paint.style=Paint.Style.STROKE;paint.strokeWidth=2.3f;paint.strokeCap=Paint.Cap.ROUND;paint.strokeJoin=Paint.Join.ROUND
    when(i){
@@ -45,6 +48,7 @@ class ClassicTabs(context:Context,private val onSelect:(Int)->Unit):View(context
     3->{c.drawCircle(0f,0f,11f,paint);c.drawCircle(0f,0f,4f,paint);for(j in 0..7){val a=j*Math.PI/4;val dx=kotlin.math.cos(a).toFloat();val dy=kotlin.math.sin(a).toFloat();c.drawLine(dx*11f,dy*11f,dx*17f,dy*17f,paint)}}
    }
    paint.style=Paint.Style.FILL
+   paint.clearShadowLayer()
    c.restore()
    paint.textAlign=Paint.Align.CENTER;paint.typeface=Typeface.create("sans-serif",Typeface.NORMAL);paint.textSize=if(i==0)13f else 14f;paint.color=if(i==selected)amber else cream
    c.drawText(labels[i],x+45f,66f,paint)
