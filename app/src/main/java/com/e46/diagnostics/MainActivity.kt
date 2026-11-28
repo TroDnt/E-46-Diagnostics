@@ -48,33 +48,33 @@ class MainActivity : Activity() {
  root.setOnApplyWindowInsetsListener { view, insets -> val navBottom=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else insets.systemWindowInsetBottom;view.setPadding(dp(12),dp(12),dp(12),navBottom+dp(12));insets }
  val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
  val logo=ImageView(this).apply{setImageResource(R.drawable.e46_beautiful_icon);scaleType=ImageView.ScaleType.CENTER_CROP;background=surface(radius=12)}
- header.addView(logo,LinearLayout.LayoutParams(dp(62),dp(62)).apply{setMargins(0,0,dp(10),0)})
- val heading=panel();heading.addView(label("BMW E46",26f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD)});heading.addView(label("320i  •  M54B22",13f,0xffc49a6d.toInt()));header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));root.addView(header)
+ header.addView(logo,LinearLayout.LayoutParams(dp(45),dp(45)).apply{setMargins(0,0,dp(10),0)})
+ val heading=panel();heading.addView(label("BMW E46",21f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD)});heading.addView(label("320i  •  M54B22",11f,0xffc49a6d.toInt()));header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));root.addView(header)
  status=label("●  Адаптер не подключён",14f,0xffb3a18c.toInt()).apply{background=surface(0xff100c08.toInt(),0xff48301c.toInt(),10)};root.addView(status)
- root.addView(space(8))
+ root.addView(space(3))
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  val pages=panel();scroll.addView(pages)
  val dash=panel();val errors=panel();val blocks=panel();val settings=panel()
  val screens=listOf(dash,errors,blocks,settings)
  screens.forEach{pages.addView(it);it.visibility=android.view.View.GONE};dash.visibility=android.view.View.VISIBLE
- dash.addView(label("BMW CLASSIC   /   LIVE DATA",12f,0xffd88a3d.toInt()))
+ dash.addView(label("BMW CLASSIC   /   ДАННЫЕ ЭБУ",11f,0xffd88a3d.toInt()).apply{setPadding(dp(4),dp(3),0,dp(2))})
  val connectButton=Button(this).apply{text="ПОДКЛЮЧИТЬ ELM327";textSize=12f;isAllCaps=false;setTextColor(0xffffd9a4.toInt());backgroundTintList=android.content.res.ColorStateList.valueOf(0xff59300d.toInt());setOnClickListener{choose()}}
- dash.addView(connectButton,LinearLayout.LayoutParams(-1,dp(48)))
+ dash.addView(connectButton,LinearLayout.LayoutParams(-1,dp(40)))
  tach=AmberTachometer(this);dash.addView(tach,LinearLayout.LayoutParams(-1,-2))
  val names=listOf("ОЖ","Напряжение","Скорость","ДМРВ","Воздух","Дроссель")
  val titles=mapOf("ОЖ" to "Охлаждающая жидкость","Напряжение" to "Напряжение","Скорость" to "Скорость","ДМРВ" to "Расход воздуха","Воздух" to "Темп. воздуха","Дроссель" to "Дроссель")
  val symbols=mapOf("ОЖ" to "♨","Напряжение" to "ϟ","Скорость" to "➤","ДМРВ" to "≋","Воздух" to "☼","Дроссель" to "◉")
- for(pair in names.chunked(2)){val row=LinearLayout(this);dash.addView(row);for(key in pair){val tile=panel().apply{setPadding(dp(8),dp(5),dp(8),dp(6));background=surface()};row.addView(tile,LinearLayout.LayoutParams(0,dp(94),1f).apply{setMargins(dp(3),dp(4),dp(3),dp(4))});val head=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL};head.addView(label(symbols[key] ?: "•",18f,0xffff952b.toInt()).apply{setPadding(dp(2),dp(2),dp(4),dp(2))});head.addView(label(titles[key] ?: key,11f,0xffd5b99a.toInt()).apply{setPadding(dp(1),dp(2),0,dp(2))});tile.addView(head);val v=label("—",22f,0xffff9b26.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)};tile.addView(v);tiles[key]=v}}
- dash.addView(space(7))
- val fuel=panel().apply{background=surface(0xff110b06.toInt(),0xff8c4b19.toInt(),14);setPadding(dp(8),dp(5),dp(8),dp(7))};dash.addView(fuel)
+ for(pair in names.chunked(2)){val row=LinearLayout(this);dash.addView(row);for(key in pair){val tile=panel().apply{setPadding(dp(6),dp(3),dp(6),dp(3));background=surface()};row.addView(tile,LinearLayout.LayoutParams(0,dp(69),1f).apply{setMargins(dp(3),dp(2),dp(3),dp(2))});val head=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL};head.addView(label(symbols[key] ?: "•",15f,0xffff952b.toInt()).apply{setPadding(dp(2),dp(2),dp(4),dp(2))});head.addView(label(titles[key] ?: key,10f,0xffd5b99a.toInt()).apply{setPadding(dp(1),dp(2),0,dp(2))});tile.addView(head);val v=label("—",19f,0xffff9b26.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)};tile.addView(v);tiles[key]=v}}
+ dash.addView(space(3))
+ val fuel=panel().apply{background=surface(0xff110b06.toInt(),0xff8c4b19.toInt(),14);setPadding(dp(6),dp(3),dp(6),dp(4))};dash.addView(fuel)
  fuel.addView(label("◈  ТОПЛИВНЫЕ КОРРЕКЦИИ",15f,0xffffa443.toInt()).apply{setTypeface(null,Typeface.BOLD)})
  for((group,keys) in listOf("Цилиндры 1–3" to listOf("Краткосрочная 1–3","Долгосрочная 1–3"),"Цилиндры 4–6" to listOf("Краткосрочная 4–6","Долгосрочная 4–6"))){
   val row=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL;background=surface(0xff1b1209.toInt(),0xff352012.toInt(),8)}
-  fuel.addView(row,LinearLayout.LayoutParams(-1,dp(62)).apply{setMargins(0,dp(3),0,dp(3))})
+  fuel.addView(row,LinearLayout.LayoutParams(-1,dp(47)).apply{setMargins(0,dp(3),0,dp(3))})
   row.addView(label(group,12f,0xffffb568.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)},LinearLayout.LayoutParams(0,-2,1.15f))
   for(key in keys){val cell=panel().apply{gravity=Gravity.CENTER};row.addView(cell,LinearLayout.LayoutParams(0,-2,1f));cell.addView(label(if(key.startsWith("Крат"))"STFT" else "LTFT",11f,0xffb8a18a.toInt()).apply{gravity=Gravity.CENTER;setPadding(0,0,0,0)});val v=label("—",18f,0xffff9b26.toInt()).apply{gravity=Gravity.CENTER;setTypeface(null,Typeface.BOLD);setPadding(0,0,0,0)};cell.addView(v);tiles[key]=v;correctionTiles.add(key)}
  }
- dash.addView(space(6))
+ dash.addView(space(3))
  count=label("Ошибки: ещё не прочитаны",18f);dash.addView(count)
  faults=label("Ещё не прочитаны",17f);errors.addView(faults)
  button(errors,"Прочитать ошибки"){pollingEnabled=false;task(true){requireReady();decodeErrors(cmd("03"))}}
