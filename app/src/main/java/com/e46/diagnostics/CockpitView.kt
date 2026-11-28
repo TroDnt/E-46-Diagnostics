@@ -169,14 +169,17 @@ class CockpitView(context: Context): View(context) {
   rr(c,2f,359f,356f,180f,13f)
   glyph(c,"fuel",14f,373f,25f)
   text(c,"Топливные коррекции",47f,392f,19f,ink,true)
+  // Information symbol, matching the fuel-correction section in the reference.
+  arc(c,337f,382f,10f,0f,360f,ink,1.5f)
+  text(c,"i",337f,387f,13f,ink,true,true)
   line(c,10f,407f,349f,407f,0xff6c3e1a.toInt(),1f)
   for(i in 0..1){val y=413f+i*62f;val group=if(i==0)"1–3" else "4–6"
    text(c,"Цилиндры "+group,12f,y+36f,14f,ink,true)
    line(c,123f,y+7f,123f,y+57f,0xff5b361b.toInt(),1f)
    line(c,237f,y+7f,237f,y+57f,0xff5b361b.toInt(),1f)
    for(j in 0..1){val key=(if(j==0)"Краткосрочная " else "Долгосрочная ")+group;val v=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—";val x=if(j==0)180f else 295f
-    text(c,if(j==0)"STFT" else "LTFT",x,y+20f,12f,soft,false,true)
-    text(c,v,x,y+44f,20f,if(v=="—")ink else trimColor(v),true,true)
+    text(c,if(j==0)"Краткосрочная (STFT)" else "Долгосрочная (LTFT)",x,y+20f,10f,soft,false,true)
+    text(c,v,x,y+46f,21f,if(v=="—")ink else trimColor(v),true,true)
    }
    if(i==0)line(c,10f,475f,350f,475f,0xff5b361b.toInt(),1f)
   }
