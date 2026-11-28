@@ -51,32 +51,63 @@ class MainActivity : Activity() {
  header.addView(logo,LinearLayout.LayoutParams(dp(45),dp(45)).apply{setMargins(0,0,dp(10),0)})
  val heading=panel();heading.addView(label("BMW E46",21f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD)});heading.addView(label("320i  •  M54B22",11f,0xffc49a6d.toInt()));header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));root.addView(header)
  status=label("●  Адаптер не подключён",14f,0xffb3a18c.toInt()).apply{background=surface(0xff100c08.toInt(),0xff48301c.toInt(),10)};root.addView(status)
- root.addView(space(3))
+ val connectButton=TextView(this).apply{text="⌁  Подключить ELM327";gravity=Gravity.CENTER;textSize=13f;setTextColor(0xffffbd73.toInt());background=surface(0xff241408.toInt(),0xff8c4d1a.toInt(),12);setOnClickListener{choose()}};root.addView(connectButton,LinearLayout.LayoutParams(-1,dp(38)).apply{setMargins(0,dp(4),0,dp(3))})
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  val pages=panel();scroll.addView(pages)
  val dash=panel();val errors=panel();val blocks=panel();val settings=panel()
  val screens=listOf(dash,errors,blocks,settings)
  screens.forEach{pages.addView(it);it.visibility=android.view.View.GONE};dash.visibility=android.view.View.VISIBLE
- dash.addView(label("BMW CLASSIC   •   ДИАГНОСТИКА В РЕАЛЬНОМ ВРЕМЕНИ",10f,0xffd88a3d.toInt()).apply{setPadding(dp(4),dp(3),0,dp(2))})
- val connectButton=Button(this).apply{text="⌁   ПОДКЛЮЧИТЬ ELM327";textSize=12f;isAllCaps=false;setTextColor(0xffffd9a4.toInt());backgroundTintList=android.content.res.ColorStateList.valueOf(0xff59300d.toInt());setOnClickListener{choose()}}
- dash.addView(connectButton,LinearLayout.LayoutParams(-1,dp(40)))
- tach=AmberTachometer(this);dash.addView(tach,LinearLayout.LayoutParams(-1,-2))
- dash.addView(label("ОБОРОТЫ ДВИГАТЕЛЯ  •  RPM × 1000",10f,0xff8f6a47.toInt()).apply{gravity=Gravity.CENTER;setPadding(0,0,0,dp(3))})
- val names=listOf("ОЖ","Напряжение","Скорость","ДМРВ","Воздух","Дроссель")
- val titles=mapOf("ОЖ" to "Темп. ОЖ","Напряжение" to "Напряжение","Скорость" to "Скорость","ДМРВ" to "Расход воздуха","Воздух" to "Темп. воздуха","Дроссель" to "Дроссель")
- val symbols=mapOf("ОЖ" to "♨","Напряжение" to "ϟ","Скорость" to "➤","ДМРВ" to "≋","Воздух" to "☼","Дроссель" to "◉")
- for(pair in names.chunked(3)){val row=LinearLayout(this);dash.addView(row);for(key in pair){val tile=panel().apply{setPadding(dp(6),dp(3),dp(6),dp(3));background=surface()};row.addView(tile,LinearLayout.LayoutParams(0,dp(81),1f).apply{setMargins(dp(3),dp(2),dp(3),dp(2))});val head=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL};head.addView(label(symbols[key] ?: "•",13f,0xffff952b.toInt()).apply{setPadding(dp(2),dp(2),dp(4),dp(2))});head.addView(label(titles[key] ?: key,9f,0xffd5b99a.toInt()).apply{setPadding(dp(1),dp(2),0,dp(2))});tile.addView(head);val v=label("—",20f,0xffff9b26.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)};tile.addView(v);tiles[key]=v}}
- dash.addView(space(3))
- val fuel=panel().apply{background=surface(0xff110b06.toInt(),0xff8c4b19.toInt(),14);setPadding(dp(6),dp(3),dp(6),dp(4))};dash.addView(fuel)
- fuel.addView(label("◈  ТОПЛИВНЫЕ КОРРЕКЦИИ",15f,0xffffa443.toInt()).apply{setTypeface(null,Typeface.BOLD)})
- for((group,keys) in listOf("Цилиндры 1–3" to listOf("Краткосрочная 1–3","Долгосрочная 1–3"),"Цилиндры 4–6" to listOf("Краткосрочная 4–6","Долгосрочная 4–6"))){
-  val row=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL;background=surface(0xff1b1209.toInt(),0xff352012.toInt(),8)}
-  fuel.addView(row,LinearLayout.LayoutParams(-1,dp(47)).apply{setMargins(0,dp(3),0,dp(3))})
-  row.addView(label(group,12f,0xffffb568.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)},LinearLayout.LayoutParams(0,-2,1.15f))
-  for(key in keys){val cell=panel().apply{gravity=Gravity.CENTER};row.addView(cell,LinearLayout.LayoutParams(0,-2,1f));cell.addView(label(if(key.startsWith("Крат"))"STFT" else "LTFT",11f,0xffb8a18a.toInt()).apply{gravity=Gravity.CENTER;setPadding(0,0,0,0)});val v=label("—",18f,0xffff9b26.toInt()).apply{gravity=Gravity.CENTER;setTypeface(null,Typeface.BOLD);setPadding(0,0,0,0)};cell.addView(v);tiles[key]=v;correctionTiles.add(key)}
+ // BMW E46 amber cockpit: proportions follow the approved reference.
+ val cockpit=panel().apply{setPadding(dp(2),dp(3),dp(2),dp(2))}
+ dash.addView(cockpit)
+ val hero=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
+ cockpit.addView(hero)
+ val tachWrap=panel()
+ hero.addView(tachWrap,LinearLayout.LayoutParams(0,-2,1.85f))
+ tach=AmberTachometer(this)
+ tachWrap.addView(tach,LinearLayout.LayoutParams(-1,-2))
+ val right=panel()
+ hero.addView(right,LinearLayout.LayoutParams(0,-1,1f).apply{setMargins(dp(5),0,0,0)})
+ fun card(parent:LinearLayout,icon:String,name:String,key:String,height:Int=78):TextView{
+   val row=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL;setPadding(dp(9),dp(5),dp(8),dp(5));background=surface(0xff120c07.toInt(),0xff97531d.toInt(),15)}
+   parent.addView(row,LinearLayout.LayoutParams(-1,dp(height)).apply{setMargins(dp(2),dp(3),dp(2),dp(3))})
+   row.addView(label(icon,23f,0xffffa13a.toInt()).apply{setPadding(dp(2),0,dp(7),0)})
+   val texts=panel();row.addView(texts,LinearLayout.LayoutParams(0,-2,1f))
+   texts.addView(label(name,12f,0xffead3b5.toInt()).apply{setPadding(0,0,0,0)})
+   val value=label("—",24f,0xffff992c.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(0,0,0,0)}
+   texts.addView(value);tiles[key]=value
+   return value
  }
- dash.addView(space(3))
- count=label("Ошибки: ещё не прочитаны",18f);dash.addView(count)
+ card(right,"➤","Скорость","Скорость",72)
+ card(right,"♧","Расход воздуха","ДМРВ",72)
+ val mainRow=LinearLayout(this)
+ cockpit.addView(mainRow)
+ for((symbol,name,key) in listOf(Triple("♨","ОЖ","ОЖ"),Triple("▣","Напряжение","Напряжение"),Triple("◉","Дроссель","Дроссель"))){
+   val cell=panel();mainRow.addView(cell,LinearLayout.LayoutParams(0,-2,1f))
+   card(cell,symbol,name,key,87)
+ }
+ val bottomRow=LinearLayout(this)
+ cockpit.addView(bottomRow)
+ val airCell=panel();bottomRow.addView(airCell,LinearLayout.LayoutParams(0,-2,1f))
+ card(airCell,"≋","Темп. воздуха","Воздух",76)
+ val engineCell=panel();bottomRow.addView(engineCell,LinearLayout.LayoutParams(0,-2,1f))
+ card(engineCell,"◴","Протокол","Протокол",76)
+ val fuel=panel().apply{background=surface(0xff100a05.toInt(),0xffa65c20.toInt(),14);setPadding(dp(6),dp(5),dp(6),dp(5))}
+ cockpit.addView(fuel,LinearLayout.LayoutParams(-1,-2).apply{setMargins(dp(2),dp(7),dp(2),dp(5))})
+ fuel.addView(label("⛽  Топливные коррекции",17f,0xffffa43e.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(6),dp(4),0,dp(5))})
+ for((group,keys) in listOf("Цилиндры 1–3" to listOf("Краткосрочная 1–3","Долгосрочная 1–3"),"Цилиндры 4–6" to listOf("Краткосрочная 4–6","Долгосрочная 4–6"))){
+   val row=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL;background=surface(0xff1a1008.toInt(),0xff45280f.toInt(),8)}
+   fuel.addView(row,LinearLayout.LayoutParams(-1,dp(55)).apply{setMargins(0,dp(2),0,dp(2))})
+   row.addView(label(group,12f,0xffffae56.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)},LinearLayout.LayoutParams(0,-2,1.15f))
+   for(key in keys){
+     val cell=panel().apply{gravity=Gravity.CENTER}
+     row.addView(cell,LinearLayout.LayoutParams(0,-2,1f))
+     cell.addView(label(if(key.startsWith("Крат"))"STFT" else "LTFT",11f,0xffc5a98a.toInt()).apply{gravity=Gravity.CENTER;setPadding(0,0,0,0)})
+     val v=label("—",19f,0xffffa03b.toInt()).apply{gravity=Gravity.CENTER;setTypeface(null,Typeface.BOLD);setPadding(0,0,0,0)}
+     cell.addView(v);tiles[key]=v;correctionTiles.add(key)
+   }
+ }
+ count=label("Ошибки: ещё не прочитаны",13f,0xffc49a6d.toInt());cockpit.addView(count)
  faults=label("Ещё не прочитаны",17f);errors.addView(faults)
  button(errors,"Прочитать ошибки"){pollingEnabled=false;task(true){requireReady();decodeErrors(cmd("03"))}}
  button(errors,"Сброс ошибок двигателя"){pollingEnabled=false;AlertDialog.Builder(this).setTitle("Сброс OBD-II").setMessage("Заглушите мотор, оставьте зажигание включённым. Будут удалены ошибки, стоп-кадры и готовность экологических тестов.").setNegativeButton("Отмена",null).setPositiveButton("Сбросить"){_,_->pollingEnabled=false;task(true){requireReady();val rpm=pid("0C");check(rpm!=null && rpm.size>=2 && rpm[0]==0 && rpm[1]==0){"ЭБУ показывает работающий двигатель или не отвечает. Заглушите двигатель, оставьте зажигание включённым и повторите."};append("Отправляю OBD Mode 04");val response=cmd("04");check(Regex("(?m)^\\s*44(?:\\s|$)").containsMatchIn(response)){"ЭБУ не подтвердил сброс"};runOnUiThread{Toast.makeText(this,"ЭБУ подтвердил сброс",Toast.LENGTH_LONG).show()};decodeErrors(cmd("03"))}}.show()}
@@ -108,7 +139,7 @@ class MainActivity : Activity() {
  AlertDialog.Builder(this).setTitle("Выберите адаптер").setItems(devices.map{(it.name ?: "Bluetooth")+" ("+it.address+")"}.toTypedArray()){_,n->connect(devices[n])}.show()
  }catch(e:Exception){Toast.makeText(this,e.message,Toast.LENGTH_LONG).show()}
  }
- private fun connect(device:BluetoothDevice){ready=false;status.text="Подключение…";task{ready=false;runOnUiThread{tach.clear()};socket?.close();val s=device.createRfcommSocketToServiceRecord(uuid);socket=s;try{s.connect();for(c in listOf("ATZ","ATE0","ATL0","ATS1","ATH0","ATI","ATSP3","0100","ATDP","ATDPN")){val response=cmd(c);if(c=="0100")check(Regex("41\\s*00").containsMatchIn(response.uppercase())){"Нет ответа двигателя"}};ready=true;runOnUiThread{getPreferences(0).edit().putString("adapter",device.address).apply();status.text="● Двигатель на связи"};decodeErrors(cmd("03"))}catch(e:Exception){ready=false;s.close();socket=null;throw e}}}
+ private fun connect(device:BluetoothDevice){ready=false;status.text="Подключение…";task{ready=false;runOnUiThread{tach.clear()};socket?.close();val s=device.createRfcommSocketToServiceRecord(uuid);socket=s;try{s.connect();for(c in listOf("ATZ","ATE0","ATL0","ATS1","ATH0","ATI","ATSP3","0100","ATDP","ATDPN")){val response=cmd(c);if(c=="0100")check(Regex("41\\s*00").containsMatchIn(response.uppercase())){"Нет ответа двигателя"}};ready=true;runOnUiThread{getPreferences(0).edit().putString("adapter",device.address).apply();status.text="● Двигатель на связи";tiles["Протокол"]?.text="ISO 9141-2"};decodeErrors(cmd("03"))}catch(e:Exception){ready=false;s.close();socket=null;throw e}}}
  private fun cmd(c:String):String { val s=socket ?: error("Сначала подключите адаптер"); append("> "+c); s.outputStream.write((c+"\r").toByteArray(Charsets.US_ASCII)); s.outputStream.flush(); val input=s.inputStream; val result=StringBuilder(); val deadline=SystemClock.elapsedRealtime()+30000; while(SystemClock.elapsedRealtime()<deadline){ if(input.available()>0){ val b=input.read(); if(b<0) error("Соединение закрыто"); if(b==62){ val r=result.toString().trim(); append(r); return r }; result.append(b.toChar()) } else Thread.sleep(20) }; s.close(); socket=null; ready=false; live=false; runOnUiThread { status.text="Соединение прервано" }; error("Тайм-аут: "+c+"; "+result) }
  private fun requireReady(){check(ready){"Сначала выполните проверку двигателя"}}
  private fun pid(p:String):List<Int>? { val r=cmd("01"+p); val m=Regex("41\\s*"+p+"\\s*([0-9A-F]{2})(?:\\s*([0-9A-F]{2}))?").find(r.uppercase()) ?: return null; return m.groupValues.drop(1).mapNotNull{it.toIntOrNull(16)} }
