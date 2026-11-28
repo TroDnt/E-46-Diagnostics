@@ -49,7 +49,7 @@ class AmberTachometer(context: Context) : View(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        setMeasuredDimension(width, (width * 0.58f).toInt().coerceAtLeast((155 * density).toInt()))
+        setMeasuredDimension(width, (width * 0.38f).toInt().coerceAtLeast((118 * density).toInt()))
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -58,12 +58,12 @@ class AmberTachometer(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         val cx = w / 2f
-        val cy = h * 0.92f
-        val radius = minOf(w * 0.44f, h * 0.80f)
+        val cy = h * 1.02f
+        val radius = minOf(w * 0.42f, h * 0.96f)
         val rect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
-        paint.strokeWidth = 8f * density
+        paint.strokeWidth = 5f * density
         paint.color = muted
         canvas.drawArc(rect, 180f, 180f, false, paint)
         paint.color = amber
@@ -83,17 +83,17 @@ class AmberTachometer(context: Context) : View(context) {
         paint.textAlign = Paint.Align.CENTER
         paint.color = amber
         paint.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
-        paint.textSize = 15f * density
+        paint.textSize = 12f * density
         for (i in 0..7) {
             val angle = Math.toRadians(180.0 + i * 180.0 / 7.0)
             val r = radius * 0.66f
             canvas.drawText(i.toString(), cx + cos(angle).toFloat() * r, cy + sin(angle).toFloat() * r + 5f * density, paint)
         }
         val fresh = hasSample && SystemClock.uptimeMillis() - lastSample < 2500L
-        paint.textSize = 35f * density
+        paint.textSize = 30f * density
         paint.color = if (fresh) amber else Color.rgb(145, 115, 87)
         canvas.drawText(if (fresh) current.toInt().toString() else "—", cx, cy - radius * 0.30f, paint)
-        paint.textSize = 12f * density
+        paint.textSize = 11f * density
         canvas.drawText("об/мин", cx, cy - radius * 0.16f, paint)
         if (fresh) {
             val angle = Math.toRadians(180.0 + current / 7000.0 * 180.0)
