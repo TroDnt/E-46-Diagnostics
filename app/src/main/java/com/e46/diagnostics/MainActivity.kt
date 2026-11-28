@@ -8,6 +8,9 @@ import android.os.*
 import android.widget.*
 import android.view.View
 import android.view.WindowInsets
+import android.graphics.drawable.GradientDrawable
+import android.graphics.Typeface
+import android.view.Gravity
 import java.util.UUID
 import java.util.concurrent.Executors
 class MainActivity : Activity() {
@@ -34,24 +37,44 @@ class MainActivity : Activity() {
  private fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
  private fun label(t:String,size:Float=16f,color:Int=0xffffdfb0.toInt())=TextView(this).apply{text=t;textSize=size;setTextColor(color);setPadding(dp(8),dp(8),dp(8),dp(8))}
  private fun panel()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+ private fun surface(fill:Int=0xff17100a.toInt(),stroke:Int=0xff6a3916.toInt(),radius:Int=14)=GradientDrawable().apply{setColor(fill);cornerRadius=dp(radius).toFloat();setStroke(dp(1),stroke)}
+ private fun space(n:Int)=View(this).apply{layoutParams=LinearLayout.LayoutParams(1,dp(n))}
  private fun button(p:LinearLayout,t:String,action:()->Unit){p.addView(Button(this).apply{text=t;isAllCaps=false;setTextColor(-1);backgroundTintList=android.content.res.ColorStateList.valueOf(0xff57300e.toInt());setOnClickListener{action()}})}
  override fun onCreate(savedInstanceState:Bundle?){
  super.onCreate(savedInstanceState)
- window.statusBarColor=0xff090807.toInt();window.navigationBarColor=0xff101820.toInt()
- val root=panel().apply{setBackgroundColor(0xff101820.toInt());setPadding(dp(12),dp(12),dp(12),dp(8))}
+ window.statusBarColor=0xff050403.toInt();window.navigationBarColor=0xff050403.toInt()
+ val root=panel().apply{setBackgroundColor(0xff050403.toInt());setPadding(dp(12),dp(12),dp(12),dp(8))}
  setContentView(root)
  root.setOnApplyWindowInsetsListener { view, insets -> val navBottom=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else insets.systemWindowInsetBottom;view.setPadding(dp(12),dp(12),dp(12),navBottom+dp(12));insets }
- root.addView(label("BMW E46  •  320i",25f,0xfff0f6ff.toInt()))
- status=label("●  Адаптер не подключён",14f,0xff80d76b.toInt());root.addView(status)
+ val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
+ val logo=ImageView(this).apply{setImageResource(R.drawable.e46_beautiful_icon);scaleType=ImageView.ScaleType.CENTER_CROP;background=surface(radius=12)}
+ header.addView(logo,LinearLayout.LayoutParams(dp(62),dp(62)).apply{setMargins(0,0,dp(10),0)})
+ val heading=panel();heading.addView(label("BMW E46",26f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD)});heading.addView(label("320i  •  M54B22",13f,0xffc49a6d.toInt()));header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));root.addView(header)
+ status=label("●  Адаптер не подключён",14f,0xffb3a18c.toInt()).apply{background=surface(0xff100c08.toInt(),0xff48301c.toInt(),10)};root.addView(status)
+ root.addView(space(8))
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  val pages=panel();scroll.addView(pages)
  val dash=panel();val errors=panel();val blocks=panel();val settings=panel()
  val screens=listOf(dash,errors,blocks,settings)
  screens.forEach{pages.addView(it);it.visibility=android.view.View.GONE};dash.visibility=android.view.View.VISIBLE
- dash.addView(label("BMW CLASSIC  •  ЖИВЫЕ ПОКАЗАТЕЛИ",15f,0xffff9b26.toInt()));button(dash,"Подключить ELM327"){choose()};tach=AmberTachometer(this);dash.addView(tach,LinearLayout.LayoutParams(-1,-2))
- val pairs=listOf("ОЖ" to "Напряжение","Скорость" to "ДМРВ","Воздух" to "Дроссель")
- for((left,right) in pairs){val row=LinearLayout(this);dash.addView(row);for(key in listOf(left,right)){val tile=panel().apply{setPadding(dp(8),dp(8),dp(8),dp(8));background=android.graphics.drawable.GradientDrawable().apply{setColor(0xff1b130c.toInt());cornerRadius=dp(14).toFloat()}};row.addView(tile,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(4),dp(4),dp(4),dp(4))});if(key.isNotEmpty()){tile.addView(label(when(key){"ОЖ"->"Охлаждающая жидкость";"ДМРВ"->"Расход воздуха";"Воздух"->"Температура воздуха";else->key},12f,0xffc9a77e.toInt()));val v=label("—",if(key=="Обороты")30f else 23f,0xff80baff.toInt());tile.addView(v);tiles[key]=v}else tile.visibility=android.view.View.INVISIBLE}}
- dash.addView(label("ТОПЛИВНЫЕ КОРРЕКЦИИ",19f,0xff80baff.toInt()));dash.addView(label("Краткосрочная: изменение подачи топлива прямо сейчас. Долгосрочная: накопленная адаптация ЭБУ.",12f,0xffaab9cb.toInt()));for((group,keys) in listOf("Цилиндры 1–3" to listOf("Краткосрочная 1–3","Долгосрочная 1–3"),"Цилиндры 4–6" to listOf("Краткосрочная 4–6","Долгосрочная 4–6"))){dash.addView(label(group,16f));val row=LinearLayout(this);dash.addView(row);for(key in keys){val tile=panel().apply{setPadding(dp(6),dp(6),dp(6),dp(6));background=android.graphics.drawable.GradientDrawable().apply{setColor(0xff203040.toInt());cornerRadius=dp(12).toFloat()}};row.addView(tile,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(3),dp(3),dp(3),dp(3))});tile.addView(label(if(key.startsWith("Крат"))"Краткосрочная" else "Долгосрочная",12f,0xffaab9cb.toInt()));val v=label("—",22f,0xff80baff.toInt());tile.addView(v);tiles[key]=v;correctionTiles.add(key)}}
+ dash.addView(label("BMW CLASSIC   /   LIVE DATA",12f,0xffd88a3d.toInt()))
+ val connectButton=Button(this).apply{text="ПОДКЛЮЧИТЬ ELM327";textSize=12f;isAllCaps=false;setTextColor(0xffffd9a4.toInt());backgroundTintList=android.content.res.ColorStateList.valueOf(0xff59300d.toInt());setOnClickListener{choose()}}
+ dash.addView(connectButton,LinearLayout.LayoutParams(-1,dp(48)))
+ tach=AmberTachometer(this);dash.addView(tach,LinearLayout.LayoutParams(-1,-2))
+ val names=listOf("ОЖ","Напряжение","Скорость","ДМРВ","Воздух","Дроссель")
+ val titles=mapOf("ОЖ" to "Охлаждающая жидкость","Напряжение" to "Напряжение","Скорость" to "Скорость","ДМРВ" to "Расход воздуха","Воздух" to "Темп. воздуха","Дроссель" to "Дроссель")
+ val symbols=mapOf("ОЖ" to "♨","Напряжение" to "ϟ","Скорость" to "➤","ДМРВ" to "≋","Воздух" to "☼","Дроссель" to "◉")
+ for(pair in names.chunked(2)){val row=LinearLayout(this);dash.addView(row);for(key in pair){val tile=panel().apply{setPadding(dp(8),dp(5),dp(8),dp(6));background=surface()};row.addView(tile,LinearLayout.LayoutParams(0,dp(94),1f).apply{setMargins(dp(3),dp(4),dp(3),dp(4))});val head=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL};head.addView(label(symbols[key] ?: "•",18f,0xffff952b.toInt()).apply{setPadding(dp(2),dp(2),dp(4),dp(2))});head.addView(label(titles[key] ?: key,11f,0xffd5b99a.toInt()).apply{setPadding(dp(1),dp(2),0,dp(2))});tile.addView(head);val v=label("—",22f,0xffff9b26.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)};tile.addView(v);tiles[key]=v}}
+ dash.addView(space(7))
+ val fuel=panel().apply{background=surface(0xff110b06.toInt(),0xff8c4b19.toInt(),14);setPadding(dp(8),dp(5),dp(8),dp(7))};dash.addView(fuel)
+ fuel.addView(label("◈  ТОПЛИВНЫЕ КОРРЕКЦИИ",15f,0xffffa443.toInt()).apply{setTypeface(null,Typeface.BOLD)})
+ for((group,keys) in listOf("Цилиндры 1–3" to listOf("Краткосрочная 1–3","Долгосрочная 1–3"),"Цилиндры 4–6" to listOf("Краткосрочная 4–6","Долгосрочная 4–6"))){
+  val row=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL;background=surface(0xff1b1209.toInt(),0xff352012.toInt(),8)}
+  fuel.addView(row,LinearLayout.LayoutParams(-1,dp(62)).apply{setMargins(0,dp(3),0,dp(3))})
+  row.addView(label(group,12f,0xffffb568.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(5),0,0,0)},LinearLayout.LayoutParams(0,-2,1.15f))
+  for(key in keys){val cell=panel().apply{gravity=Gravity.CENTER};row.addView(cell,LinearLayout.LayoutParams(0,-2,1f));cell.addView(label(if(key.startsWith("Крат"))"STFT" else "LTFT",11f,0xffb8a18a.toInt()).apply{gravity=Gravity.CENTER;setPadding(0,0,0,0)});val v=label("—",18f,0xffff9b26.toInt()).apply{gravity=Gravity.CENTER;setTypeface(null,Typeface.BOLD);setPadding(0,0,0,0)};cell.addView(v);tiles[key]=v;correctionTiles.add(key)}
+ }
+ dash.addView(space(6))
  count=label("Ошибки: ещё не прочитаны",18f);dash.addView(count)
  faults=label("Ещё не прочитаны",17f);errors.addView(faults)
  button(errors,"Прочитать ошибки"){pollingEnabled=false;task(true){requireReady();decodeErrors(cmd("03"))}}
@@ -63,8 +86,13 @@ class MainActivity : Activity() {
  button(settings,"Поделиться журналом"){startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,journal.toString())},"Журнал диагностики"))}
  button(settings,"Сохранить журнал"){startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="text/plain";putExtra(Intent.EXTRA_TITLE,"e46-log.txt")},22)}
  log=label("",12f);log.setTextIsSelectable(true);settings.addView(log)
- val nav=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;setPadding(0,dp(8),0,dp(8))};root.addView(nav)
- listOf("Приборы","Ошибки","Блоки","Настройки").forEachIndexed{i,t->nav.addView(Button(this).apply{text=t;isAllCaps=false;textSize=10f;minHeight=dp(52);minimumHeight=dp(52);setPadding(dp(1),dp(4),dp(1),dp(4));setTextColor(-1);backgroundTintList=android.content.res.ColorStateList.valueOf(0xff24578a.toInt());setOnClickListener{pollingEnabled=(i==0);screens.forEachIndexed{j,v->v.visibility=if(i==j)android.view.View.VISIBLE else android.view.View.GONE};if(i==3)log.text=journal.toString();scroll.scrollTo(0,0)}},LinearLayout.LayoutParams(0,-2,1f))}
+ val nav=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;setPadding(dp(2),dp(5),dp(2),dp(5));background=surface(0xff100b07.toInt(),0xff613617.toInt(),14)};root.addView(nav)
+ val tabs=listOf("◴" to "Приборы","⚠" to "Ошибки","▦" to "Блоки","⚙" to "Настройки")
+ val tabViews=mutableListOf<TextView>()
+ tabs.forEachIndexed{i,(symbol,title)->
+  val tab=TextView(this).apply{gravity=Gravity.CENTER;text="$symbol\n$title";textSize=12f;setLineSpacing(dp(3).toFloat(),1f);setTextColor(if(i==0)0xffffa43e.toInt() else 0xffc9b5a0.toInt());background=surface(if(i==0)0xff34200f.toInt() else 0xff100b07.toInt(),if(i==0)0xffa45b19.toInt() else 0xff100b07.toInt(),10);setOnClickListener{pollingEnabled=(i==0);screens.forEachIndexed{j,v->v.visibility=if(i==j)View.VISIBLE else View.GONE};tabViews.forEachIndexed{j,b->b.setTextColor(if(j==i)0xffffa43e.toInt() else 0xffc9b5a0.toInt());b.background=surface(if(j==i)0xff34200f.toInt() else 0xff100b07.toInt(),if(j==i)0xffa45b19.toInt() else 0xff100b07.toInt(),10)};if(i==3)log.text=journal.toString();scroll.scrollTo(0,0)}}
+  nav.addView(tab,LinearLayout.LayoutParams(0,dp(58),1f).apply{setMargins(dp(1),0,dp(1),0)});tabViews.add(tab)
+ }
  if(getPreferences(0).contains("adapter")) choose()
  }
  override fun onStart(){super.onStart();active=true;handler.post(poll)}
