@@ -115,13 +115,13 @@ class CockpitView(context: Context): View(context) {
   }
   // Recessed black center panel like the reference, masking needle and ticks.
   color(0xff050403.toInt())
-  c.drawRoundRect(cx-61f,cy-72f,cx+61f,cy+21f,35f,35f,p)
+  c.drawRoundRect(cx-52f,cy-47f,cx+52f,cy+21f,35f,35f,p)
   color(0xff8d4b1d.toInt(),145);p.style=Paint.Style.STROKE;p.strokeWidth=1.2f
-  c.drawArc(cx-61f,cy-72f,cx+61f,cy+51f,192f,157f,false,p);p.style=Paint.Style.FILL
-  text(c,"×1000 об/мин",cx,cy-50f,10.5f,soft,false,true)
+  c.drawArc(cx-52f,cy-47f,cx+52f,cy+51f,192f,157f,false,p);p.style=Paint.Style.FILL
+  text(c,"×1000 об/мин",cx,cy-30f,10.5f,soft,false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
-  text(c,value,cx,cy-9f,39f,ink,true,true)
-  text(c,"об/мин",cx,cy+11f,11f,soft,false,true)
+  text(c,value,cx,cy+1f,39f,ink,true,true)
+  text(c,"об/мин",cx,cy+17f,11f,soft,false,true)
   if(fresh && SystemClock.uptimeMillis()-tick<440)postInvalidateDelayed(16L)
  }
  override fun onDraw(c:Canvas){
