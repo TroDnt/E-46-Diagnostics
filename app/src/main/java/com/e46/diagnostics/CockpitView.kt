@@ -21,12 +21,12 @@ class CockpitView(context: Context): View(context) {
  private var received=0L
  private var connected=false
  private val W=360f
- private val H=602f
+ private val H=588f
  fun metric(key:String,value:String){values[key]=value;invalidate()}
  fun connection(value:Boolean){connected=value;if(!value){values.clear();received=0L;rpm=0f;target=0f};invalidate()}
  fun rpm(value:Float){if(!value.isFinite())return;updateNeedle();from=rpm;target=value.coerceIn(0f,7000f);tick=SystemClock.uptimeMillis();received=tick;invalidate()}
  fun clear(){connection(false)}
- private fun updateNeedle(){val t=((SystemClock.uptimeMillis()-tick)/220f).coerceIn(0f,1f);rpm=from+(target-from)*t*t*(3f-2f*t)}
+ private fun updateNeedle(){val t=((SystemClock.uptimeMillis()-tick)/420f).coerceIn(0f,1f);rpm=from+(target-from)*t*t*(3f-2f*t)}
  override fun onMeasure(w:Int,h:Int){val width=MeasureSpec.getSize(w);setMeasuredDimension(width,(width*H/W).roundToInt())}
  private fun color(c:Int,alpha:Int=255){p.color=c;p.alpha=alpha;p.shader=null;p.style=Paint.Style.FILL;p.strokeWidth=1f;p.clearShadowLayer();p.typeface=Typeface.DEFAULT}
  private fun text(c:Canvas,s:String,x:Float,y:Float,size:Float,col:Int=soft,bold:Boolean=false,center:Boolean=false){
@@ -79,11 +79,12 @@ class CockpitView(context: Context): View(context) {
    if(value!="—"){color(ink);p.shader=LinearGradient(x+11f,y,x+w*.68f,y,0xffff9c22.toInt(),0xffb55313.toInt(),Shader.TileMode.CLAMP);c.drawRoundRect(x+11f,y+h-13f,x+w*.68f,y+h-8f,4f,4f,p);p.shader=null}
   }
  }
- private fun Boolean.then(a:Float,b:Float)=if(this)a else b
+ 
  private fun tach(c:Canvas){
   val cx=113f;val cy=198f;val r=108f
   // Illuminated arc, smooth rounded needle and mathematically separated typography.
   arc(c,cx,cy,r,180f,180f,0xff47220e.toInt(),9f)
+  for(i in 0..3){arc(c,cx,cy,r+0.5f,180f,150f,0x33ff8e20,12f-i*2f)}
   arc(c,cx,cy,r,180f,151f,0xfff49a2c.toInt(),5f)
   arc(c,cx,cy,r,331f,29f,red,6f)
   for(i in 0..35){
@@ -97,18 +98,18 @@ class CockpitView(context: Context): View(context) {
    val x=cx+cos(a).toFloat()*75f;val y=cy+sin(a).toFloat()*75f
    text(c,i.toString(),x,y+5f,16f,ink,true,true)
   }
-  text(c,"×1000 об/мин",cx,151f,11f,soft,false,true)
+  text(c,"×1000 об/мин",cx,147f,10f,soft,false,true)
   val fresh=connected && received>0 && SystemClock.uptimeMillis()-received<5000
   val value=if(fresh)rpm.roundToInt().toString() else "—"
-  text(c,value,cx,189f,37f,ink,true,true)
-  text(c,"об/мин",cx,207f,11f,soft,false,true)
+  text(c,value,cx,186f,37f,ink,true,true)
+  text(c,"об/мин",cx,205f,11f,soft,false,true)
   if(fresh){
    val a=Math.PI+Math.PI*rpm/7000.0
    val nx=cx+cos(a).toFloat()*93f;val ny=cy+sin(a).toFloat()*93f
-   line(c,cx,cy,nx,ny,0xff813b10.toInt(),6f)
+   line(c,cx,cy,nx,ny,0xff813b10.toInt(),7f)
    line(c,cx,cy,nx,ny,0xffffae31.toInt(),2.8f)
    arc(c,cx,cy,3.5f,0f,360f,ink,2f)
-   if(SystemClock.uptimeMillis()-tick<240)postInvalidateDelayed(16L)
+   if(SystemClock.uptimeMillis()-tick<440)postInvalidateDelayed(16L)
   }
  }
  override fun onDraw(c:Canvas){
