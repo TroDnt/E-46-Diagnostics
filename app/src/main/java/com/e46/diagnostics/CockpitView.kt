@@ -127,7 +127,7 @@ class CockpitView(context: Context): View(context) {
  private fun tach(c:Canvas){
   // One continuous half-dial, designed for the 229 x 174 reference area.
   // The glow is confined to the rim, never painted as a huge blurry band.
-  val cx=113f;val cy=157f;val r=107f
+  val cx=113f;val cy=115f;val r=108f
   val left=cx-r;val top=cy-r;val right=cx+r
   color(0xff070504.toInt())
   p.shader=RadialGradient(cx,cy-16f,r,
@@ -186,16 +186,16 @@ class CockpitView(context: Context): View(context) {
   color(0xffb76525.toInt());c.drawCircle(cx,pivotY,5f,p)
   color(0xffffbc4b.toInt());c.drawCircle(cx,pivotY,2.3f,p)
   // Digital readout: an inset black circular cap, not a second semicircle.
-  // Its upper border starts below the 3-4 numerals and leaves the arc visible.
-  val cap=RectF(cx-57f,cy-35f,cx+57f,cy+18f)
+  // The dial sits high like the reference, while the digital pod is lower.
+  val cap=RectF(cx-57f,cy+1f,cx+57f,cy+66f)
   color(0xff090605.toInt())
   c.drawOval(cap,p)
   color(0xff95501f.toInt(),135);p.style=Paint.Style.STROKE;p.strokeWidth=1.15f
   c.drawArc(cap,200f,140f,false,p);p.style=Paint.Style.FILL
-  text(c,"×1000 об/мин",cx,cy-52f,10f,0xffd79b65.toInt(),false,true)
+  text(c,"×1000 об/мин",cx,cy-43f,10f,0xffd79b65.toInt(),false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
-  text(c,value,cx,cy+4f,40f,ink,true,true)
-  text(c,"об/мин",cx,cy+17f,11f,soft,false,true)
+  text(c,value,cx,cy+46f,40f,ink,true,true)
+  text(c,"об/мин",cx,cy+61f,11f,soft,false,true)
   if(connected)postInvalidateDelayed(if(received>0L && SystemClock.uptimeMillis()-tick<440L)16L else 1000L)
  }
  override fun onDraw(c:Canvas){
