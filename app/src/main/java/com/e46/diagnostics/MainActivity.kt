@@ -58,7 +58,7 @@ class MainActivity : Activity() {
  val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
  val logo=RoundelView(this)
  header.addView(logo,LinearLayout.LayoutParams(dp(51),dp(51)).apply{setMargins(0,0,dp(10),0)})
- val heading=panel();heading.addView(label("BMW E46",25f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(0,0,0,0)});heading.addView(label("320i (M54B22)",12f,0xffc49a6d.toInt()).apply{setPadding(0,dp(3),0,0)});header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));header.addView(E46FrontView(this),LinearLayout.LayoutParams(dp(118),dp(59)));root.addView(header,LinearLayout.LayoutParams(-1,dp(59)))
+ val heading=panel();heading.addView(label("BMW E46",27f,0xffffe4c4.toInt()).apply{setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));setPadding(0,0,0,0)});heading.addView(label("320i (M54B22)",15f,0xffc49a6d.toInt()).apply{setPadding(0,dp(3),0,0)});header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));header.addView(E46FrontView(this),LinearLayout.LayoutParams(dp(136),dp(65)));root.addView(header,LinearLayout.LayoutParams(-1,dp(65)))
  // Reference layout: green connection state on the left, OBD icon and
  // actual negotiated protocol on the right, inside one bronze outlined bar.
  val statusBar=LinearLayout(this).apply{
@@ -70,14 +70,14 @@ class MainActivity : Activity() {
   setPadding(dp(3),0,0,0);gravity=Gravity.CENTER_VERTICAL;maxLines=1
   ellipsize=android.text.TextUtils.TruncateAt.END
  }
- statusBar.addView(status,LinearLayout.LayoutParams(0,dp(42),1f))
+ statusBar.addView(status,LinearLayout.LayoutParams(0,dp(30),1f))
  protocolStatus=label("▦  —",11f,0xffeac7a1.toInt()).apply{
   setPadding(dp(4),0,0,0);gravity=Gravity.CENTER_VERTICAL
   maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END
  }
- statusBar.addView(protocolStatus,LinearLayout.LayoutParams(-2,dp(42)))
- root.addView(statusBar,LinearLayout.LayoutParams(-1,dp(40)).apply{setMargins(0,dp(3),0,dp(3))})
- connectButton=TextView(this).apply{text="⌁  ПОДКЛЮЧИТЬ ELM327";gravity=Gravity.CENTER;textSize=13f;setTextColor(0xffffbd73.toInt());background=surface(0xff241408.toInt(),0xff8c4d1a.toInt(),12);setOnClickListener{choose()}};root.addView(connectButton,LinearLayout.LayoutParams(-1,dp(34)).apply{setMargins(0,dp(4),0,dp(3))})
+ statusBar.addView(protocolStatus,LinearLayout.LayoutParams(-2,dp(30)))
+ root.addView(statusBar,LinearLayout.LayoutParams(-1,dp(32)).apply{setMargins(0,dp(3),0,dp(3))})
+ connectButton=TextView(this).apply{text="⌁  ПОДКЛЮЧИТЬ ELM327";gravity=Gravity.CENTER;textSize=13f;setTextColor(0xffffbd73.toInt());background=surface(0xff241408.toInt(),0xff8c4d1a.toInt(),12);setOnClickListener{choose()}};root.addView(connectButton,LinearLayout.LayoutParams(-1,dp(28)).apply{setMargins(0,dp(4),0,dp(3))})
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  val pages=panel();scroll.addView(pages)
  val dash=panel();val errors=panel();val blocks=panel();val settings=panel()
@@ -88,7 +88,7 @@ class MainActivity : Activity() {
  dash.addView(cockpitView,LinearLayout.LayoutParams(-1,-2))
  count=label("Ошибки двигателя: не прочитаны",14f).apply{background=surface()};dash.addView(count)
  val exchange=label("Обмен с ЭБУ: ожидание",13f).apply{background=surface()};dash.addView(exchange)
- cockpitView.onActivity={exchange.text=if(it) "Обмен с ЭБУ: получены данные" else "Обмен с ЭБУ: нет свежих данных"}
+ cockpitView.onActivity={val next=if(it) "Обмен с ЭБУ: получены данные" else "Обмен с ЭБУ: нет свежих данных";if(exchange.text.toString()!=next)exchange.text=next}
  graphs.addView(label("Графики в реальном времени",22f));graphs.addView(label("Выберите датчик. История хранится в течение текущего подключения.",14f));button(graphs,"Выбрать показатель"){cockpitView.showGraphs()}
  faults=label("Ещё не прочитаны",17f);errors.addView(faults)
  button(errors,"Прочитать ошибки"){pollingEnabled=false;task(true){requireReady();decodeErrors(cmd("03"))}}
@@ -106,7 +106,7 @@ class MainActivity : Activity() {
   if(i==4)log.text=journal.toString()
   scroll.scrollTo(0,0)
  }
- root.addView(nav,LinearLayout.LayoutParams(-1,dp(72)))
+ root.addView(nav,LinearLayout.LayoutParams(-1,dp(65)))
  if(getPreferences(0).contains("adapter")) choose()
  }
  override fun onStart(){super.onStart();active=true;handler.post(poll)}
