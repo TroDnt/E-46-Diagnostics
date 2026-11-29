@@ -122,56 +122,78 @@ class CockpitView(context: Context): View(context) {
   }
  }
  private fun tach(c:Canvas){
-  val cx=113f;val cy=117f;val r=109f
-  // A recessed dial face makes the scale readable against the black dashboard.
-  color(0xff080503.toInt());p.shader=RadialGradient(cx,cy-26f,r, intArrayOf(0xff26150a.toInt(),0xff100905.toInt(),0xff050403.toInt()),null,Shader.TileMode.CLAMP)
-  c.drawArc(cx-r+5f,cy-r+5f,cx+r-5f,cy+r-5f,180f,180f,true,p);p.shader=null
-  // Tight instrument bezel: subtle halo, sharp scale and short redline.
-  color(ink,32);p.style=Paint.Style.STROKE;p.strokeWidth=8f
-  p.setShadowLayer(5f,0f,0f,ink)
-  c.drawArc(cx-r,cy-r,cx+r,cy+r,180f,180f,false,p)
+  // One continuous half-dial, designed for the 229 x 174 reference area.
+  // The glow is confined to the rim, never painted as a huge blurry band.
+  val cx=113f;val cy=157f;val r=107f
+  val left=cx-r;val top=cy-r;val right=cx+r
+  color(0xff070504.toInt())
+  p.shader=RadialGradient(cx,cy-16f,r,
+   intArrayOf(0xff1a0e08.toInt(),0xff0c0705.toInt(),0xff050403.toInt()),
+   floatArrayOf(0f,.65f,1f),Shader.TileMode.CLAMP)
+  c.drawArc(left,top,right,cy+r,180f,180f,true,p);p.shader=null
+  // Thin outer bronze ring and restrained amber rim illumination.
+  color(0xffffa13a.toInt(),55);p.style=Paint.Style.STROKE;p.strokeWidth=5f
+  p.setShadowLayer(3.5f,0f,0f,0xffff7c17.toInt())
+  c.drawArc(left,top,right,cy+r,180f,180f,false,p)
   p.clearShadowLayer();p.style=Paint.Style.FILL
-  arc(c,cx,cy,r,180f,180f,0xffb46a2b.toInt(),2.2f)
-  arc(c,cx,cy,r-6f,180f,180f,0x553f200d,1f)
-  arc(c,cx,cy,r,334f,26f,red,3.7f)
-  for(i in 0..35){
-   val angle=Math.PI+Math.PI*i/35.0
-   val major=i%5==0
-   val inner=if(major)88f else 97f
-   line(c,cx+cos(angle).toFloat()*inner,cy+sin(angle).toFloat()*inner,
-     cx+cos(angle).toFloat()*103f,cy+sin(angle).toFloat()*103f,
-     if(i>=30)red else ink,if(major)2.8f else 1.05f)
+  arc(c,cx,cy,r,180f,180f,0xffbd6b28.toInt(),1.8f)
+  arc(c,cx,cy,r-5f,180f,180f,0xff6d3a19.toInt(),.85f)
+  // Redline starts at roughly 6, like the reference, with no oversized glow.
+  arc(c,cx,cy,r,180f+180f*6f/7f,180f/7f,red,3.4f)
+  for(i in 0..70){
+   val angle=Math.PI+Math.PI*i/70.0
+   val major=i%10==0
+   val middle=i%5==0
+   val inner=if(major)r-21f else if(middle)r-15f else r-11f
+   val outer=r-5f
+   val x1=cx+cos(angle).toFloat()*inner
+   val y1=cy+sin(angle).toFloat()*inner
+   val x2=cx+cos(angle).toFloat()*outer
+   val y2=cy+sin(angle).toFloat()*outer
+   line(c,x1,y1,x2,y2,if(i>=60)red else ink,if(major)2.5f else if(middle)1.6f else .9f)
   }
+  // The numerals follow the inner arc, rather than a horizontal row.
   for(i in 0..7){
-   val a=Math.PI+Math.PI*i/7.0
-   val nx=cx+cos(a).toFloat()*77f
-   val ny=cy+sin(a).toFloat()*77f+5f
-   text(c,i.toString(),nx,ny,14f,if(i>=6)0xffff7045.toInt() else ink,true,true)
+   val angle=Math.PI+Math.PI*i/7.0
+   val x=cx+cos(angle).toFloat()*(r-37f)
+   val y=cy+sin(angle).toFloat()*(r-37f)+4.5f
+   text(c,i.toString(),x,y,15f,if(i==7)red else ink,true,true)
   }
-  // Small luminous center hub and needle live underneath the digital panel.
-  color(0xffb76a2b.toInt());p.setShadowLayer(7f,0f,0f,ink);c.drawCircle(cx,cy,5f,p);p.clearShadowLayer()
-  // The needle lives beneath an opaque center pod, never over the digits.
-  val fresh=connected && received>0 && SystemClock.uptimeMillis()-received<5000
+  val fresh=connected && received>0L && SystemClock.uptimeMillis()-received<5000L
+  val shown=if(fresh)rpm else 0f
+  // Tapered needle with a short counterweight, drawn before the digital readout.
+  val angle=Math.PI+Math.PI*shown/7000.0
+  val dx=cos(angle).toFloat();val dy=sin(angle).toFloat()
+  val px=-dy;val py=dx
+  val pivotY=cy-2f
+  val needle=Path().apply{
+   moveTo(cx+px*2.5f, pivotY+py*2.5f)
+   lineTo(cx+dx*(r-10f),pivotY+dy*(r-10f))
+   lineTo(cx-px*2.5f,pivotY-py*2.5f)
+   lineTo(cx-dx*13f,pivotY-dy*13f)
+   close()
+  }
   if(fresh){
-   val a=Math.PI+Math.PI*rpm/7000.0
-   val nx=cx+cos(a).toFloat()*95f;val ny=cy+sin(a).toFloat()*95f
-   color(ink,85);p.style=Paint.Style.STROKE;p.strokeWidth=9f;p.strokeCap=Paint.Cap.ROUND
-   p.setShadowLayer(9f,0f,0f,ink);c.drawLine(cx,cy,nx,ny,p);p.clearShadowLayer()
-   line(c,cx,cy,nx,ny,0xffffb344.toInt(),3f)
+   color(0xffffa62e.toInt(),100);p.setShadowLayer(6f,0f,0f,ink)
+   c.drawPath(needle,p);p.clearShadowLayer()
+   p.shader=LinearGradient(cx-px*3f,pivotY-py*3f,cx+px*3f,pivotY+py*3f,
+    0xffffd060.toInt(),0xffe96d0d.toInt(),Shader.TileMode.CLAMP)
+   c.drawPath(needle,p);p.shader=null
   }
-  // The original image has an open semicircle and a separate dark
-  // digital pod BELOW the spindle, not a panel covering the upper scale.
-  val podY=149f
-  color(0xff070403.toInt())
-  c.drawRoundRect(cx-54f,podY-25f,cx+54f,podY+23f,25f,25f,p)
-  // Fine top arch only; the full semicircle looked like a second broken gauge.
-  color(0xff9c5526.toInt(),135);p.style=Paint.Style.STROKE;p.strokeWidth=1.1f
-  c.drawArc(cx-54f,podY-25f,cx+54f,podY+54f,193f,154f,false,p);p.style=Paint.Style.FILL
-  text(c,"×1000 об/мин",cx,108f,10.5f,soft,false,true)
+  color(0xffb76525.toInt());c.drawCircle(cx,pivotY,5f,p)
+  color(0xffffbc4b.toInt());c.drawCircle(cx,pivotY,2.3f,p)
+  // Digital readout: an inset black circular cap, not a second semicircle.
+  // Its upper border starts below the 3-4 numerals and leaves the arc visible.
+  val cap=RectF(cx-57f,cy-46f,cx+57f,cy+62f)
+  color(0xff090605.toInt())
+  c.drawOval(cap,p)
+  color(0xff95501f.toInt(),135);p.style=Paint.Style.STROKE;p.strokeWidth=1.15f
+  c.drawArc(cap,194f,152f,false,p);p.style=Paint.Style.FILL
+  text(c,"×1000 об/мин",cx,cy-43f,10.3f,soft,false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
-  text(c,value,cx,157f,40f,ink,true,true)
-  text(c,"об/мин",cx,173f,11f,soft,false,true)
-  if(connected)postInvalidateDelayed(if(received>0 && SystemClock.uptimeMillis()-tick<440)16L else 1000L)
+  text(c,value,cx,cy+4f,40f,ink,true,true)
+  text(c,"об/мин",cx,cy+20f,11f,soft,false,true)
+  if(connected)postInvalidateDelayed(if(received>0L && SystemClock.uptimeMillis()-tick<440L)16L else 1000L)
  }
  override fun onDraw(c:Canvas){
   super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
