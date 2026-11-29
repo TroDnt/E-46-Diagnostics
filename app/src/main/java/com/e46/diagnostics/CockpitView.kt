@@ -184,7 +184,7 @@ class CockpitView(context: Context): View(context) {
   color(0xffffbc4b.toInt());c.drawCircle(cx,pivotY,2.3f,p)
   // Digital readout: an inset black circular cap, not a second semicircle.
   // Its upper border starts below the 3-4 numerals and leaves the arc visible.
-  val cap=RectF(cx-57f,cy-46f,cx+57f,cy+62f)
+  val cap=RectF(cx-57f,cy-47f,cx+57f,cy+18f)
   color(0xff090605.toInt())
   c.drawOval(cap,p)
   color(0xff95501f.toInt(),135);p.style=Paint.Style.STROKE;p.strokeWidth=1.15f
@@ -192,7 +192,7 @@ class CockpitView(context: Context): View(context) {
   text(c,"×1000 об/мин",cx,cy-43f,10.3f,soft,false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
   text(c,value,cx,cy+4f,40f,ink,true,true)
-  text(c,"об/мин",cx,cy+20f,11f,soft,false,true)
+  text(c,"об/мин",cx,cy+17f,11f,soft,false,true)
   if(connected)postInvalidateDelayed(if(received>0L && SystemClock.uptimeMillis()-tick<440L)16L else 1000L)
  }
  override fun onDraw(c:Canvas){
