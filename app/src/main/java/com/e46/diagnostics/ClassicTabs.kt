@@ -43,8 +43,8 @@ class ClassicTabs(context:Context,private val onSelect:(Int)->Unit):View(context
    paint.style=Paint.Style.STROKE;paint.strokeWidth=2.3f;paint.strokeCap=Paint.Cap.ROUND;paint.strokeJoin=Paint.Join.ROUND
    when(i){
     0->{c.drawArc(-17f,-15f,17f,19f,200f,140f,false,paint);c.drawLine(0f,3f,9f,-7f,paint);c.drawCircle(0f,3f,2f,paint)}
-    1->{path.reset();path.moveTo(-17f,9f);path.lineTo(-13f,-7f);path.lineTo(-7f,-7f);path.lineTo(-4f,-13f);path.lineTo(8f,-13f);path.lineTo(11f,-7f);path.lineTo(17f,-7f);path.lineTo(17f,9f);path.close();c.drawPath(path,paint);c.drawLine(-10f,13f,-10f,10f,paint);c.drawLine(10f,13f,10f,10f,paint)}
-    2->{for(xx in listOf(-13f,3f))for(yy in listOf(-13f,3f))c.drawRoundRect(xx,yy,xx+11f,yy+11f,2.5f,2.5f,paint)}
+    1->{path.reset();path.moveTo(-13f,-7f);path.lineTo(-7f,-7f);path.lineTo(-4f,-11f);path.lineTo(8f,-11f);path.lineTo(12f,-6f);path.lineTo(17f,-6f);path.lineTo(17f,9f);path.lineTo(10f,9f);path.lineTo(7f,13f);path.lineTo(-7f,13f);path.lineTo(-13f,7f);path.close();c.drawPath(path,paint);c.drawLine(-17f,-3f,-17f,8f,paint);c.drawLine(-17f,2f,-13f,2f,paint);c.drawLine(0f,-11f,0f,-15f,paint);c.drawLine(-5f,-15f,5f,-15f,paint)}
+    2->{c.drawRoundRect(-12f,-12f,12f,12f,2f,2f,paint);for(j in -2..2){val a=j*4f;c.drawLine(a,-12f,a,-17f,paint);c.drawLine(a,12f,a,17f,paint);c.drawLine(-12f,a,-17f,a,paint);c.drawLine(12f,a,17f,a,paint)};paint.style=Paint.Style.FILL;paint.textSize=9f;paint.textAlign=Paint.Align.CENTER;c.drawText("ЭБУ",0f,3f,paint)}
     3->{c.drawCircle(0f,0f,11f,paint);c.drawCircle(0f,0f,4f,paint);for(j in 0..7){val a=j*Math.PI/4;val dx=kotlin.math.cos(a).toFloat();val dy=kotlin.math.sin(a).toFloat();c.drawLine(dx*11f,dy*11f,dx*17f,dy*17f,paint)}}
    }
    paint.style=Paint.Style.FILL
