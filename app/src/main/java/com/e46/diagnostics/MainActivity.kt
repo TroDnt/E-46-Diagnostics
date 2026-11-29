@@ -48,7 +48,13 @@ class MainActivity : Activity() {
  window.statusBarColor=0xff050403.toInt();window.navigationBarColor=0xff050403.toInt()
  val root=panel().apply{setBackgroundColor(0xff050403.toInt());setPadding(dp(10),dp(6),dp(10),dp(6))}
  setContentView(root)
- root.setOnApplyWindowInsetsListener { view, insets -> val navBottom=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else insets.systemWindowInsetBottom;view.setPadding(dp(10),dp(6),dp(10),navBottom+dp(6));insets }
+ window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+ root.setOnApplyWindowInsetsListener { view, insets ->
+  val topInset=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()).top else insets.systemWindowInsetTop
+  val navBottom=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else insets.systemWindowInsetBottom
+  view.setPadding(dp(10),topInset+dp(8),dp(10),navBottom+dp(8))
+  insets
+ }
  val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
  val logo=RoundelView(this)
  header.addView(logo,LinearLayout.LayoutParams(dp(57),dp(57)).apply{setMargins(0,0,dp(10),0)})
