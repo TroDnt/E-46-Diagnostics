@@ -57,8 +57,8 @@ class MainActivity : Activity() {
  }
  val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
  val logo=RoundelView(this)
- header.addView(logo,LinearLayout.LayoutParams(dp(57),dp(57)).apply{setMargins(0,0,dp(10),0)})
- val heading=panel();heading.addView(label("BMW E46",25f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(0,0,0,0)});heading.addView(label("320i (M54B22)",12f,0xffc49a6d.toInt()).apply{setPadding(0,dp(3),0,0)});header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));header.addView(E46FrontView(this),LinearLayout.LayoutParams(dp(118),dp(59)));root.addView(header,LinearLayout.LayoutParams(-1,dp(66)))
+ header.addView(logo,LinearLayout.LayoutParams(dp(51),dp(51)).apply{setMargins(0,0,dp(10),0)})
+ val heading=panel();heading.addView(label("BMW E46",25f,0xffffd6a1.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(0,0,0,0)});heading.addView(label("320i (M54B22)",12f,0xffc49a6d.toInt()).apply{setPadding(0,dp(3),0,0)});header.addView(heading,LinearLayout.LayoutParams(0,-2,1f));header.addView(E46FrontView(this),LinearLayout.LayoutParams(dp(118),dp(59)));root.addView(header,LinearLayout.LayoutParams(-1,dp(59)))
  // Reference layout: green connection state on the left, OBD icon and
  // actual negotiated protocol on the right, inside one bronze outlined bar.
  val statusBar=LinearLayout(this).apply{
@@ -76,8 +76,8 @@ class MainActivity : Activity() {
   maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END
  }
  statusBar.addView(protocolStatus,LinearLayout.LayoutParams(-2,dp(42)))
- root.addView(statusBar,LinearLayout.LayoutParams(-1,dp(44)).apply{setMargins(0,dp(3),0,dp(3))})
- connectButton=TextView(this).apply{text="⌁  ПОДКЛЮЧИТЬ ELM327";gravity=Gravity.CENTER;textSize=13f;setTextColor(0xffffbd73.toInt());background=surface(0xff241408.toInt(),0xff8c4d1a.toInt(),12);setOnClickListener{choose()}};root.addView(connectButton,LinearLayout.LayoutParams(-1,dp(38)).apply{setMargins(0,dp(4),0,dp(3))})
+ root.addView(statusBar,LinearLayout.LayoutParams(-1,dp(40)).apply{setMargins(0,dp(3),0,dp(3))})
+ connectButton=TextView(this).apply{text="⌁  ПОДКЛЮЧИТЬ ELM327";gravity=Gravity.CENTER;textSize=13f;setTextColor(0xffffbd73.toInt());background=surface(0xff241408.toInt(),0xff8c4d1a.toInt(),12);setOnClickListener{choose()}};root.addView(connectButton,LinearLayout.LayoutParams(-1,dp(34)).apply{setMargins(0,dp(4),0,dp(3))})
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  val pages=panel();scroll.addView(pages)
  val dash=panel();val errors=panel();val blocks=panel();val settings=panel()
@@ -103,7 +103,7 @@ class MainActivity : Activity() {
   if(i==3)log.text=journal.toString()
   scroll.scrollTo(0,0)
  }
- root.addView(nav,LinearLayout.LayoutParams(-1,dp(80)))
+ root.addView(nav,LinearLayout.LayoutParams(-1,dp(72)))
  if(getPreferences(0).contains("adapter")) choose()
  }
  override fun onStart(){super.onStart();active=true;handler.post(poll)}
