@@ -54,7 +54,7 @@ class CockpitView(context: Context): View(context) {
   // Large radial amber reflection under the bottom edge, not a solid stripe.
   color(Color.WHITE)
   p.shader=RadialGradient(x+w*.48f,y+h+8f,max(w*.66f,h*.65f),
-   intArrayOf(0xa0ff8a16.toInt(),0x3aff7d10,0x00ff7d10),
+   intArrayOf(0x48ff8a16,0x18ff7d10,0x00ff7d10),
    floatArrayOf(0f,.50f,1f),Shader.TileMode.CLAMP)
   c.drawRect(x,y,x+w,y+h,p);p.shader=null
   // Thin edge highlight and a restrained luminous bottom rim.
@@ -75,9 +75,10 @@ class CockpitView(context: Context): View(context) {
  private fun glyph(c:Canvas,kind:String,x:Float,y:Float,size:Float=23f){
   c.save();c.translate(x,y);c.scale(size/24f,size/24f)
   when(kind){
-   "speed"->{line(c,3f,20f,9f,4f);line(c,9f,4f,15f,20f);line(c,15f,20f,21f,4f);line(c,7f,14f,17f,14f)}
+   "speed"->{line(c,2f,22f,8f,2f);line(c,22f,22f,16f,2f);for(i in 0..2){val y=3f+i*7f;line(c,12f,y,12f,y+3f)}}
+   "maf"->{arc(c,7f,13f,6f,0f,360f,ink,2f);arc(c,7f,13f,3f,0f,360f,ink,1f);line(c,7f,7f,19f,4f);line(c,7f,19f,19f,16f);arc(c,19f,10f,6f,-90f,180f,ink,2f);line(c,12f,5f,12f,1f);line(c,12f,1f,19f,1f);line(c,19f,1f,19f,4f)}
    "engine"->{color(ink);p.style=Paint.Style.STROKE;p.strokeWidth=2f;val path=Path().apply{moveTo(3f,8f);lineTo(7f,8f);lineTo(7f,5f);lineTo(16f,5f);lineTo(18f,8f);lineTo(22f,8f);lineTo(22f,18f);lineTo(19f,18f);lineTo(17f,21f);lineTo(7f,21f);lineTo(5f,18f);lineTo(3f,18f);close()};c.drawPath(path,p);p.style=Paint.Style.FILL}
-   "temp"->{arc(c,11f,17f,4f,0f,360f,ink,2f);line(c,11f,16f,11f,3f);arc(c,11f,4f,2f,180f,180f,ink,2f);line(c,2f,23f,22f,23f,ink,1.5f)}
+   "temp"->{arc(c,11f,17f,4f,0f,360f,ink,2f);line(c,11f,16f,11f,3f);arc(c,11f,4f,2f,180f,180f,ink,2f);for(i in 0..3){val x=2f+i*5f;line(c,x,23f,x+2.5f,21f,ink,1.5f);line(c,x+2.5f,21f,x+5f,23f,ink,1.5f)}}
    "battery"->{color(ink);p.style=Paint.Style.STROKE;p.strokeWidth=2f;c.drawRoundRect(2f,6f,22f,20f,2f,2f,p);p.style=Paint.Style.FILL;line(c,7f,3f,10f,3f);line(c,15f,3f,18f,3f);line(c,6f,12f,12f,12f);line(c,9f,9f,9f,15f);line(c,16f,12f,20f,12f)}
    "throttle"->{arc(c,12f,12f,10f,0f,360f,ink,2f);line(c,5f,19f,19f,5f,ink,2.5f);arc(c,12f,12f,2f,0f,360f,ink,2f)}
    "air"->{for(i in 0..2){val yy=6f+i*6;arc(c,8f,yy,5f,200f,160f,ink,1.7f);line(c,12f,yy,21f,yy,ink,1.7f)}}
@@ -124,9 +125,10 @@ class CockpitView(context: Context): View(context) {
   }
   if(large){
    color(0xff56301a.toInt());c.drawRoundRect(x+13f,y+h-13f,x+w-13f,y+h-7f,4f,4f,p)
-   if(value!="—"){
-    color(ink);p.shader=LinearGradient(x+13f,y,x+w*.75f,y,0xffffae34.toInt(),0xffa64d0c.toInt(),Shader.TileMode.CLAMP)
-    c.drawRoundRect(x+13f,y+h-13f,x+w*.75f,y+h-7f,4f,4f,p);p.shader=null
+   val n=Regex("-?\\d+(?:[.,]\\d+)?").find(value)?.value?.replace(",",".")?.toFloatOrNull()
+   if(n!=null){
+    val fraction=when(key){"ОЖ"->(n+40f)/170f;"Напряжение"->n/18f;else->n/100f}.coerceIn(0f,1f)
+    color(ink);c.drawRoundRect(x+13f,y+h-13f,x+13f+(w-26f)*fraction,y+h-7f,4f,4f,p)
    }
   }
  }
@@ -209,8 +211,8 @@ class CockpitView(context: Context): View(context) {
   // Hero: 2:1 tachometer and twin right-side instruments.
   tach(c)
   card(c,231f,2f,127f,78f,"Скорость","Скорость","speed")
-  card(c,231f,88f,127f,78f,"ДМРВ","Расход воздуха","engine")
-  card(c,2f,172f,114f,78f,"ОЖ","ОЖ","temp",true)
+  card(c,231f,88f,127f,78f,"ДМРВ","ДМРВ (MAF)","maf")
+  card(c,2f,172f,114f,78f,"ОЖ","Темп. ОЖ","temp",true)
   card(c,123f,172f,114f,78f,"Напряжение","Напряжение","battery",true)
   card(c,244f,172f,114f,78f,"Дроссель","Дроссель","throttle",true)
   card(c,2f,257f,175f,70f,"Воздух","Темп. воздуха","air")
