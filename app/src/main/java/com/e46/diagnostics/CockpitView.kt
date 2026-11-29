@@ -36,7 +36,7 @@ class CockpitView(context: Context): View(context) {
  override fun onMeasure(w:Int,h:Int){val width=MeasureSpec.getSize(w);setMeasuredDimension(width,(width*H/W).roundToInt())}
  private fun color(c:Int,alpha:Int=255){p.color=c;p.alpha=alpha;p.shader=null;p.style=Paint.Style.FILL;p.strokeWidth=1f;p.clearShadowLayer();p.typeface=Typeface.DEFAULT}
  private fun text(c:Canvas,s:String,x:Float,y:Float,size:Float,col:Int=soft,bold:Boolean=false,center:Boolean=false){
-  color(col);p.textSize=size;p.typeface=Typeface.create("sans-serif",if(bold)Typeface.BOLD else Typeface.NORMAL);p.textAlign=if(center)Paint.Align.CENTER else Paint.Align.LEFT;c.drawText(s,x,y,p)
+  color(col);p.textSize=size;p.typeface=Typeface.create("sans-serif-condensed",if(bold)Typeface.BOLD else Typeface.NORMAL);p.textAlign=if(center)Paint.Align.CENTER else Paint.Align.LEFT;c.drawText(s,x,y,p)
  }
  private fun rr(c:Canvas,x:Float,y:Float,w:Float,h:Float,r:Float=12f){
   // Glossy smoked glass, with a continuous bronze-to-amber reflection.
@@ -45,26 +45,26 @@ class CockpitView(context: Context): View(context) {
   c.clipPath(shape)
   color(Color.WHITE)
   p.shader=LinearGradient(x,y,x+w*.40f,y+h,
-   intArrayOf(0xff4b2e1e.toInt(),0xff23150e.toInt(),0xff080605.toInt()),
+   intArrayOf(0xff211b15.toInt(),0xff090706.toInt(),0xff030302.toInt()),
    floatArrayOf(0f,.40f,1f),Shader.TileMode.CLAMP)
   c.drawRect(x,y,x+w,y+h,p);p.shader=null
   // Soft glossy reflection: strongest upper left, fades into black.
   color(Color.WHITE)
   p.shader=LinearGradient(x,y,x+w*.72f,y+h*.75f,
-   intArrayOf(0x554f321f,0x152a180f,0x002a180f),
+   intArrayOf(0x183f3020,0x080f0804,0x00000000),
    floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
   c.drawRect(x,y,x+w,y+h,p);p.shader=null
   // Large radial amber reflection under the bottom edge, not a solid stripe.
   color(Color.WHITE)
   p.shader=RadialGradient(x+w*.48f,y+h+8f,max(w*.66f,h*.65f),
-   intArrayOf(0x48ff8a16,0x18ff7d10,0x00ff7d10),
+   intArrayOf(0x28ff8a16,0x08ff7d10,0x00ff7d10),
    floatArrayOf(0f,.50f,1f),Shader.TileMode.CLAMP)
   c.drawRect(x,y,x+w,y+h,p);p.shader=null
   // Thin edge highlight and a restrained luminous bottom rim.
   color(0xffdca06d.toInt(),125);p.style=Paint.Style.STROKE;p.strokeWidth=1.15f
   c.drawRoundRect(x+.7f,y+.7f,x+w-.7f,y+h-.7f,r,r,p)
   p.style=Paint.Style.FILL
-  color(0xffff9b2c.toInt(),160);p.setShadowLayer(5f,0f,-1f,0xffff8619.toInt())
+  color(0xffff9b2c.toInt(),160);p.setShadowLayer(3f,0f,-1f,0xffff8619.toInt())
   c.drawRoundRect(x+11f,y+h-2.4f,x+w-11f,y+h-1.4f,1f,1f,p)
   p.clearShadowLayer()
   c.restore()
@@ -91,7 +91,7 @@ class CockpitView(context: Context): View(context) {
   c.restore()
  }
  private fun fittedText(c:Canvas,value:String,x:Float,y:Float,maxWidth:Float,desiredSize:Float,col:Int,bold:Boolean=false){
-  color(col);p.typeface=Typeface.create("sans-serif",if(bold)Typeface.BOLD else Typeface.NORMAL)
+  color(col);p.typeface=Typeface.create("sans-serif-condensed",if(bold)Typeface.BOLD else Typeface.NORMAL)
   var size=desiredSize
   p.textSize=size
   while(size>9f && p.measureText(value)>maxWidth){size-=0.6f;p.textSize=size}
@@ -107,7 +107,7 @@ class CockpitView(context: Context): View(context) {
    if(kind=="speed"){
     glyph(c,kind,x+11f,y+22f,30f)
     val number=value.substringBefore(" ").trim()
-    color(ink);p.typeface=Typeface.create("sans-serif",Typeface.BOLD);p.textSize=40f
+    color(ink);p.typeface=Typeface.create("sans-serif-condensed",Typeface.BOLD);p.textSize=40f
     while(p.textSize>19f && p.measureText(number)>48f)p.textSize-=1f
     p.textAlign=Paint.Align.RIGHT;c.drawText(number,x+w-37f,y+55f,p)
     text(c,"км/ч",x+w-34f,y+55f,11f,ink)
@@ -138,7 +138,8 @@ class CockpitView(context: Context): View(context) {
  private fun tach(c:Canvas){
   // One continuous half-dial, designed for the 229 x 174 reference area.
   // The glow is confined to the rim, never painted as a huge blurry band.
-  val cx=113f;val cy=115f;val r=108f
+  val cx=113f;val cy=132f;val r=108f
+  c.save();c.translate(0f,cy);c.scale(1f,.76f);c.translate(0f,-cy)
   val left=cx-r;val top=cy-r;val right=cx+r
   color(0xff070504.toInt())
   p.shader=RadialGradient(cx,cy-16f,r,
@@ -147,16 +148,16 @@ class CockpitView(context: Context): View(context) {
   c.drawArc(left,top,right,cy+r,180f,180f,true,p);p.shader=null
   // Thin outer bronze ring and restrained amber rim illumination.
   color(0xffffa13a.toInt(),55);p.style=Paint.Style.STROKE;p.strokeWidth=5f
-  p.setShadowLayer(3.5f,0f,0f,0xffff7c17.toInt())
+  p.setShadowLayer(1.5f,0f,0f,0xffff7c17.toInt())
   c.drawArc(left,top,right,cy+r,180f,180f,false,p)
   p.clearShadowLayer();p.style=Paint.Style.FILL
-  arc(c,cx,cy,r,180f,180f,0xffbd6b28.toInt(),1.8f)
+  arc(c,cx,cy,r,180f,180f,ink,4.2f)
   arc(c,cx,cy,r-5f,180f,180f,0xff6d3a19.toInt(),.85f)
   // Redline starts at roughly 6, like the reference, with no oversized glow.
   arc(c,cx,cy,r,180f+180f*6f/7f,180f/7f,red,3.4f)
-  for(i in 0..70){
-   val angle=Math.PI+Math.PI*i/70.0
-   val major=i%10==0
+  for(i in 0..35){
+   val angle=Math.PI+Math.PI*i/35.0
+   val major=i%5==0
    val middle=i%5==0
    val inner=if(major)r-21f else if(middle)r-15f else r-11f
    val outer=r-5f
@@ -164,7 +165,7 @@ class CockpitView(context: Context): View(context) {
    val y1=cy+sin(angle).toFloat()*inner
    val x2=cx+cos(angle).toFloat()*outer
    val y2=cy+sin(angle).toFloat()*outer
-   line(c,x1,y1,x2,y2,if(i>=60)red else ink,if(major)2.5f else if(middle)1.6f else .9f)
+   line(c,x1,y1,x2,y2,if(i>=30)red else ink,if(major)2.5f else if(middle)1.6f else .9f)
   }
   // The numerals follow the inner arc, rather than a horizontal row.
   for(i in 0..7){
@@ -195,19 +196,18 @@ class CockpitView(context: Context): View(context) {
     0xffffd060.toInt(),0xffe96d0d.toInt(),Shader.TileMode.CLAMP)
    c.drawPath(needle,p);p.shader=null
   }
-  color(0xffb76525.toInt());c.drawCircle(cx,pivotY,5f,p)
-  color(0xffffbc4b.toInt());c.drawCircle(cx,pivotY,2.3f,p)
+  c.restore()
   // Digital readout: an inset black circular cap, not a second semicircle.
   // The dial sits high like the reference, while the digital pod is lower.
-  val cap=RectF(cx-57f,cy+1f,cx+57f,cy+59f)
+  val cap=RectF(cx-66f,cy-40f,cx+66f,cy+42f)
   color(0xff090605.toInt())
   c.drawOval(cap,p)
   color(0xff95501f.toInt(),135);p.style=Paint.Style.STROKE;p.strokeWidth=1.15f
   c.drawArc(cap,200f,140f,false,p);p.style=Paint.Style.FILL
-  text(c,"×1000 об/мин",cx,cy-43f,10f,0xffd79b65.toInt(),false,true)
+  text(c,"×1000 об/мин",cx,cy-49f,10f,0xffd79b65.toInt(),false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
-  text(c,value,cx,cy+46f,40f,ink,true,true)
-  text(c,"об/мин",cx,cy+56f,11f,soft,false,true)
+  text(c,value,cx,cy+9f,43f,ink,true,true)
+  text(c,"об/мин",cx,cy+23f,11f,soft,false,true)
   if(connected)postInvalidateDelayed(if(received>0L && SystemClock.uptimeMillis()-tick<440L)16L else 1000L)
  }
  fun showGraphs(){
@@ -240,8 +240,8 @@ class CockpitView(context: Context): View(context) {
   // Hero: 2:1 tachometer and twin right-side instruments.
   tach(c)
   card(c,231f,2f,127f,78f,"Скорость","Скорость","speed")
-  card(c,231f,88f,127f,78f,"ДМРВ","ДМРВ (MAF)","maf")
-  card(c,2f,172f,114f,78f,"ОЖ","Темп. ОЖ","temp",true)
+  card(c,231f,88f,127f,78f,"ДМРВ","Расход воздуха","engine")
+  card(c,2f,172f,114f,78f,"ОЖ","ОЖ","temp",true)
   card(c,123f,172f,114f,78f,"Напряжение","Напряжение","battery",true)
   card(c,244f,172f,114f,78f,"Дроссель","Дроссель","throttle",true)
   card(c,2f,257f,175f,70f,"Воздух","Темп. воздуха","air")
@@ -268,10 +268,10 @@ class CockpitView(context: Context): View(context) {
     val v=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L) values[key] ?: "—" else "—"
     val x=if(j==0)179f else 298f
     val caption=if(j==0)"Краткосрочная (STFT)" else "Долгосрочная (LTFT)"
-    color(soft);p.typeface=Typeface.create("sans-serif",Typeface.NORMAL);p.textSize=10f
+    color(soft);p.typeface=Typeface.create("sans-serif-condensed",Typeface.NORMAL);p.textSize=10f
     while(p.textSize>7f && p.measureText(caption)>109f)p.textSize-=0.5f
     p.textAlign=Paint.Align.CENTER;c.drawText(caption,x,y+18f,p)
-    color(if(v=="—")ink else trimColor(v));p.typeface=Typeface.create("sans-serif",Typeface.BOLD);p.textSize=21f
+    color(if(v=="—")ink else trimColor(v));p.typeface=Typeface.create("sans-serif-condensed",Typeface.BOLD);p.textSize=21f
     while(p.textSize>12f && p.measureText(v)>109f)p.textSize-=0.5f
     p.textAlign=Paint.Align.CENTER;c.drawText(v,x,y+40f,p)
    }
