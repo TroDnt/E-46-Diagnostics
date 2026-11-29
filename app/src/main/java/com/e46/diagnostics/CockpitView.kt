@@ -22,7 +22,7 @@ class CockpitView(context: Context): View(context) {
  private var received=0L
  private var connected=false
  private val W=360f
- private val H=543f
+ private val H=492f
  private val metricUpdated=mutableMapOf<String,Long>()
  private fun trimColor(v:String):Int { val n=v.replace("%","").replace(",",".").trim().toFloatOrNull() ?: return ink;return when { kotlin.math.abs(n)>=15f -> red; kotlin.math.abs(n)>=8f -> 0xffffc15b.toInt();else -> green } }
  fun metric(key:String,value:String){values[key]=value;metricUpdated[key]=SystemClock.uptimeMillis();invalidate()}
@@ -114,13 +114,13 @@ class CockpitView(context: Context): View(context) {
    }
   }else if(large){
    // Reference: prominent icon, label and number, illuminated progress rail.
-   glyph(c,kind,x+10f,y+15f,31f)
-   fittedText(c,title,x+46f,y+27f,w-49f,12f,soft)
-   fittedText(c,value,x+46f,y+58f,w-49f,25f,ink,true)
+   glyph(c,kind,x+10f,y+11f,29f)
+   fittedText(c,title,x+44f,y+23f,w-49f,12f,soft)
+   fittedText(c,value,x+44f,y+51f,w-49f,25f,ink,true)
   }else{
-   glyph(c,kind,x+13f,y+16f,32f)
-   fittedText(c,title,x+58f,y+27f,w-62f,12f,soft)
-   fittedText(c,value,x+58f,y+57f,w-62f,26f,ink,true)
+   glyph(c,kind,x+13f,y+12f,29f)
+   fittedText(c,title,x+56f,y+23f,w-62f,12f,soft)
+   fittedText(c,value,x+58f,y+49f,w-62f,26f,ink,true)
   }
   if(large){
    color(0xff56301a.toInt());c.drawRoundRect(x+13f,y+h-13f,x+w-13f,y+h-7f,4f,4f,p)
@@ -193,7 +193,7 @@ class CockpitView(context: Context): View(context) {
   color(0xffffbc4b.toInt());c.drawCircle(cx,pivotY,2.3f,p)
   // Digital readout: an inset black circular cap, not a second semicircle.
   // The dial sits high like the reference, while the digital pod is lower.
-  val cap=RectF(cx-57f,cy+1f,cx+57f,cy+66f)
+  val cap=RectF(cx-57f,cy+1f,cx+57f,cy+59f)
   color(0xff090605.toInt())
   c.drawOval(cap,p)
   color(0xff95501f.toInt(),135);p.style=Paint.Style.STROKE;p.strokeWidth=1.15f
@@ -201,7 +201,7 @@ class CockpitView(context: Context): View(context) {
   text(c,"×1000 об/мин",cx,cy-43f,10f,0xffd79b65.toInt(),false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
   text(c,value,cx,cy+46f,40f,ink,true,true)
-  text(c,"об/мин",cx,cy+61f,11f,soft,false,true)
+  text(c,"об/мин",cx,cy+56f,11f,soft,false,true)
   if(connected)postInvalidateDelayed(if(received>0L && SystemClock.uptimeMillis()-tick<440L)16L else 1000L)
  }
  override fun onDraw(c:Canvas){
@@ -210,26 +210,26 @@ class CockpitView(context: Context): View(context) {
   tach(c)
   card(c,231f,2f,127f,78f,"Скорость","Скорость","speed")
   card(c,231f,88f,127f,78f,"ДМРВ","Расход воздуха","engine")
-  card(c,2f,177f,114f,87f,"ОЖ","ОЖ","temp",true)
-  card(c,123f,177f,114f,87f,"Напряжение","Напряжение","battery",true)
-  card(c,244f,177f,114f,87f,"Дроссель","Дроссель","throttle",true)
-  card(c,2f,272f,175f,79f,"Воздух","Темп. воздуха","air")
-  card(c,184f,272f,174f,79f,"Давление","Давление во впуске","pressure")
+  card(c,2f,172f,114f,78f,"ОЖ","ОЖ","temp",true)
+  card(c,123f,172f,114f,78f,"Напряжение","Напряжение","battery",true)
+  card(c,244f,172f,114f,78f,"Дроссель","Дроссель","throttle",true)
+  card(c,2f,257f,175f,70f,"Воздух","Темп. воздуха","air")
+  card(c,184f,257f,174f,70f,"Давление","Давление во впуске","pressure")
   // Reference-style fuel trims: independent framed table beneath its title.
-  rr(c,2f,359f,356f,180f,13f)
-  glyph(c,"fuel",14f,372f,26f)
-  fittedText(c,"Топливные коррекции",47f,392f,273f,19f,ink,true)
-  arc(c,337f,382f,10f,0f,360f,ink,1.5f)
-  text(c,"i",337f,387f,13f,ink,true,true)
+  rr(c,2f,334f,356f,154f,13f)
+  glyph(c,"fuel",14f,342f,26f)
+  fittedText(c,"Топливные коррекции",47f,365f,273f,19f,ink,true)
+  arc(c,337f,355f,10f,0f,360f,ink,1.5f)
+  text(c,"i",337f,360f,13f,ink,true,true)
   // Inset black panel, fine bronze columns, no competing bright orange blocks.
-  color(0xff070504.toInt());c.drawRoundRect(4f,406f,356f,535f,10f,10f,p)
+  color(0xff070504.toInt());c.drawRoundRect(4f,375f,356f,486f,10f,10f,p)
   color(0xff704020.toInt());p.style=Paint.Style.STROKE;p.strokeWidth=0.9f
-  c.drawRoundRect(4.5f,406.5f,355.5f,535f,10f,10f,p);p.style=Paint.Style.FILL
-  line(c,12f,471f,348f,471f,0xff75401d.toInt(),0.9f)
+  c.drawRoundRect(4.5f,375.5f,355.5f,486f,10f,10f,p);p.style=Paint.Style.FILL
+  line(c,12f,431f,348f,431f,0xff75401d.toInt(),0.9f)
   for(i in 0..1){
-   val y=409f+i*64f
+   val y=377f+i*54f
    val group=if(i==0)"1–3" else "4–6"
-   fittedText(c,"Цилиндры "+group,17f,y+41f,102f,14f,ink,true)
+   fittedText(c,"Цилиндры "+group,17f,y+34f,102f,14f,ink,true)
    line(c,120f,y+5f,120f,y+57f,0xff63391e.toInt(),0.8f)
    line(c,239f,y+5f,239f,y+57f,0xff63391e.toInt(),0.8f)
    for(j in 0..1){
@@ -239,10 +239,10 @@ class CockpitView(context: Context): View(context) {
     val caption=if(j==0)"Краткосрочная (STFT)" else "Долгосрочная (LTFT)"
     color(soft);p.typeface=Typeface.create("sans-serif",Typeface.NORMAL);p.textSize=10f
     while(p.textSize>7f && p.measureText(caption)>109f)p.textSize-=0.5f
-    p.textAlign=Paint.Align.CENTER;c.drawText(caption,x,y+20f,p)
+    p.textAlign=Paint.Align.CENTER;c.drawText(caption,x,y+18f,p)
     color(if(v=="—")ink else trimColor(v));p.typeface=Typeface.create("sans-serif",Typeface.BOLD);p.textSize=21f
     while(p.textSize>12f && p.measureText(v)>109f)p.textSize-=0.5f
-    p.textAlign=Paint.Align.CENTER;c.drawText(v,x,y+45f,p)
+    p.textAlign=Paint.Align.CENTER;c.drawText(v,x,y+40f,p)
    }
   }
   c.restore()
