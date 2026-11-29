@@ -81,7 +81,7 @@ class MainActivity : Activity() {
  val scroll=ScrollView(this);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  val pages=panel();scroll.addView(pages)
  val dash=panel();val errors=panel();val blocks=panel();val settings=panel()
- val screens=listOf(dash,errors,blocks,settings)
+ val graphs=panel();val screens=listOf(dash,errors,graphs,blocks,settings)
  screens.forEach{pages.addView(it);it.visibility=android.view.View.GONE};dash.visibility=android.view.View.VISIBLE
  // All visible dashboard instruments are rendered in one responsive custom Canvas.
  cockpitView=CockpitView(this)
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
  count=label("Ошибки двигателя: не прочитаны",14f).apply{background=surface()};dash.addView(count)
  val exchange=label("Обмен с ЭБУ: ожидание",13f).apply{background=surface()};dash.addView(exchange)
  cockpitView.onActivity={exchange.text=if(it) "Обмен с ЭБУ: получены данные" else "Обмен с ЭБУ: нет свежих данных"}
- button(dash,"Графики показателей"){cockpitView.showGraphs()}
+ graphs.addView(label("Графики в реальном времени",22f));graphs.addView(label("Выберите датчик. История хранится в течение текущего подключения.",14f));button(graphs,"Выбрать показатель"){cockpitView.showGraphs()}
  faults=label("Ещё не прочитаны",17f);errors.addView(faults)
  button(errors,"Прочитать ошибки"){pollingEnabled=false;task(true){requireReady();decodeErrors(cmd("03"))}}
  button(errors,"Сброс ошибок двигателя"){pollingEnabled=false;AlertDialog.Builder(this).setTitle("Сброс OBD-II").setMessage("Заглушите мотор, оставьте зажигание включённым. Будут удалены ошибки, стоп-кадры и готовность экологических тестов.").setNegativeButton("Отмена",null).setPositiveButton("Сбросить"){_,_->pollingEnabled=false;task(true){requireReady();val rpm=pid("0C");check(rpm!=null && rpm.size>=2 && rpm[0]==0 && rpm[1]==0){"ЭБУ показывает работающий двигатель или не отвечает. Заглушите двигатель, оставьте зажигание включённым и повторите."};append("Отправляю OBD Mode 04");val response=cmd("04");check(Regex("(?m)^\\s*44(?:\\s|$|[0-9A-F]{2})").containsMatchIn(response.uppercase())){"ЭБУ не подтвердил сброс"};runOnUiThread{Toast.makeText(this,"ЭБУ подтвердил сброс",Toast.LENGTH_LONG).show()};decodeErrors(cmd("03"))}}.show()}
@@ -101,9 +101,9 @@ class MainActivity : Activity() {
  button(settings,"Сохранить журнал"){startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="text/plain";putExtra(Intent.EXTRA_TITLE,"e46-log.txt")},22)}
  log=label("",12f);log.setTextIsSelectable(true);settings.addView(log)
  val nav=ClassicTabs(this){i->
-  pollingEnabled=(i==0)
+  pollingEnabled=(i==0 || i==2)
   screens.forEachIndexed{j,v->v.visibility=if(i==j)View.VISIBLE else View.GONE}
-  if(i==3)log.text=journal.toString()
+  if(i==4)log.text=journal.toString()
   scroll.scrollTo(0,0)
  }
  root.addView(nav,LinearLayout.LayoutParams(-1,dp(72)))
