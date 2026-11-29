@@ -37,7 +37,7 @@ class CockpitView(context: Context): View(context) {
  }
  private fun rr(c:Canvas,x:Float,y:Float,w:Float,h:Float,r:Float=12f){
   color(0xff110b07.toInt())
-  p.shader=LinearGradient(x,y,x+w*.45f,y+h,intArrayOf(0xff342016.toInt(),0xff1b110b.toInt(),0xff090707.toInt()),null,Shader.TileMode.CLAMP)
+  p.shader=LinearGradient(x,y,x+w*.58f,y+h,intArrayOf(0xff4a2c1b.toInt(),0xff26170f.toInt(),0xff090606.toInt()),null,Shader.TileMode.CLAMP)
   c.drawRoundRect(x,y,x+w,y+h,r,r,p);p.shader=null
   color(0xffff9d37.toInt(),85);p.style=Paint.Style.STROKE;p.strokeWidth=1.1f
   c.drawRoundRect(x+.6f,y+.6f,x+w-.6f,y+h-.6f,r,r,p)
@@ -46,8 +46,10 @@ class CockpitView(context: Context): View(context) {
   // amber highlight at the bottom (instead of a flat painted rectangle).
   color(0xffe67919.toInt(),140)
   p.shader=LinearGradient(x,y+h-36f,x,y+h,
-   intArrayOf(0x00ff922b,0x0dff922b,0x36ff8a1d,0x88ff9b32.toInt()),null,Shader.TileMode.CLAMP)
+   intArrayOf(0x00ff922b,0x18ff922b,0x4dff8a1d,0xa0ff9b32.toInt()),null,Shader.TileMode.CLAMP)
   c.drawRoundRect(x+2f,y+3f,x+w-2f,y+h-2f,r,r,p);p.shader=null
+  color(0xffffa047.toInt(),90);p.style=Paint.Style.STROKE;p.strokeWidth=.9f
+  c.drawArc(x+3f,y+2f,x+w-3f,y+19f,192f,153f,false,p);p.style=Paint.Style.FILL
   color(0xffff9a29.toInt(),180);p.setShadowLayer(8f,0f,-2f,0xffff7114.toInt())
   c.drawRoundRect(x+13f,y+h-3.2f,x+w-13f,y+h-2f,2f,2f,p);p.clearShadowLayer()
   // Soft top-left reflection to reproduce the glossy inset card surface.
@@ -162,8 +164,9 @@ class CockpitView(context: Context): View(context) {
   val podY=149f
   color(0xff070403.toInt())
   c.drawRoundRect(cx-54f,podY-25f,cx+54f,podY+23f,25f,25f,p)
-  color(0xff9c5526.toInt(),155);p.style=Paint.Style.STROKE;p.strokeWidth=1.25f
-  c.drawArc(cx-54f,podY-25f,cx+54f,podY+54f,190f,160f,false,p);p.style=Paint.Style.FILL
+  // Fine top arch only; the full semicircle looked like a second broken gauge.
+  color(0xff9c5526.toInt(),135);p.style=Paint.Style.STROKE;p.strokeWidth=1.1f
+  c.drawArc(cx-54f,podY-25f,cx+54f,podY+54f,193f,154f,false,p);p.style=Paint.Style.FILL
   text(c,"×1000 об/мин",cx,108f,10.5f,soft,false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
   text(c,value,cx,157f,40f,ink,true,true)
