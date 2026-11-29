@@ -36,26 +36,29 @@ class CockpitView(context: Context): View(context) {
   color(col);p.textSize=size;p.typeface=Typeface.create("sans-serif",if(bold)Typeface.BOLD else Typeface.NORMAL);p.textAlign=if(center)Paint.Align.CENTER else Paint.Align.LEFT;c.drawText(s,x,y,p)
  }
  private fun rr(c:Canvas,x:Float,y:Float,w:Float,h:Float,r:Float=12f){
-  color(0xff110b07.toInt())
-  p.shader=LinearGradient(x,y,x+w*.58f,y+h,intArrayOf(0xff4a2c1b.toInt(),0xff26170f.toInt(),0xff090606.toInt()),null,Shader.TileMode.CLAMP)
+  // Layered glass panel: dark center, warm reflection at the upper edge
+  // and a smooth amber bloom concentrated along the bottom rim.
+  color(Color.WHITE)
+  p.shader=LinearGradient(x,y,x+w*.42f,y+h,
+   intArrayOf(0xff51321f.toInt(),0xff25160f.toInt(),0xff080605.toInt()),
+   floatArrayOf(0f,.43f,1f),Shader.TileMode.CLAMP)
   c.drawRoundRect(x,y,x+w,y+h,r,r,p);p.shader=null
-  color(0xffff9d37.toInt(),85);p.style=Paint.Style.STROKE;p.strokeWidth=1.1f
-  c.drawRoundRect(x+.6f,y+.6f,x+w-.6f,y+h-.6f,r,r,p)
-  p.style=Paint.Style.FILL
-  // Warm light is reflected in the panel surface, with a concentrated
-  // amber highlight at the bottom (instead of a flat painted rectangle).
-  color(0xffe67919.toInt(),140)
-  p.shader=LinearGradient(x,y+h-36f,x,y+h,
-   intArrayOf(0x00ff922b,0x18ff922b,0x4dff8a1d,0xa0ff9b32.toInt()),null,Shader.TileMode.CLAMP)
-  c.drawRoundRect(x+2f,y+3f,x+w-2f,y+h-2f,r,r,p);p.shader=null
-  color(0xffffa047.toInt(),90);p.style=Paint.Style.STROKE;p.strokeWidth=.9f
-  c.drawArc(x+3f,y+2f,x+w-3f,y+19f,192f,153f,false,p);p.style=Paint.Style.FILL
-  color(0xffff9a29.toInt(),180);p.setShadowLayer(8f,0f,-2f,0xffff7114.toInt())
-  c.drawRoundRect(x+13f,y+h-3.2f,x+w-13f,y+h-2f,2f,2f,p);p.clearShadowLayer()
-  // Soft top-left reflection to reproduce the glossy inset card surface.
-  p.shader=LinearGradient(x,y,x+w*.65f,y+h*.65f,
-   intArrayOf(0x223e2618,0x0c25170d,0x0025170d),null,Shader.TileMode.CLAMP)
-  c.drawRoundRect(x+2f,y+2f,x+w-2f,y+h-3f,r,r,p);p.shader=null
+  color(Color.WHITE)
+  p.shader=LinearGradient(x,y,x,y+h,
+   intArrayOf(0x334e311e,0x001d1009,0x00201009,0x3c9c4a0c),
+   floatArrayOf(0f,.28f,.72f,1f),Shader.TileMode.CLAMP)
+  c.drawRoundRect(x+1f,y+1f,x+w-1f,y+h-1f,r,r,p);p.shader=null
+  // Broad, translucent light reflected from the bottom of the card.
+  color(Color.WHITE)
+  p.shader=LinearGradient(x,y+h-28f,x,y+h,
+   intArrayOf(0x00ff901e,0x12ff8a17,0x42ff8717,0x88ff9b27.toInt()),
+   floatArrayOf(0f,.48f,.83f,1f),Shader.TileMode.CLAMP)
+  c.drawRoundRect(x+2f,y+h-28f,x+w-2f,y+h-2f,8f,8f,p);p.shader=null
+  // Smooth edge glow without a harsh rectangular highlight.
+  color(0xffd58a4e.toInt(),110);p.style=Paint.Style.STROKE;p.strokeWidth=1f
+  c.drawRoundRect(x+.6f,y+.6f,x+w-.6f,y+h-.6f,r,r,p);p.style=Paint.Style.FILL
+  color(0xffffa02d.toInt(),155);p.setShadowLayer(4f,0f,0f,0xffff8a18.toInt())
+  c.drawRoundRect(x+11f,y+h-2.5f,x+w-11f,y+h-1.5f,1f,1f,p);p.clearShadowLayer()
  }
  private fun line(c:Canvas,x:Float,y:Float,xx:Float,yy:Float,col:Int=ink,weight:Float=2f){
   color(col);p.style=Paint.Style.STROKE;p.strokeCap=Paint.Cap.ROUND;p.strokeWidth=weight;c.drawLine(x,y,xx,yy,p);p.style=Paint.Style.FILL
@@ -105,13 +108,13 @@ class CockpitView(context: Context): View(context) {
    }
   }else if(large){
    // Reference: prominent icon, label and number, illuminated progress rail.
-   glyph(c,kind,x+12f,y+12f,29f)
-   fittedText(c,title,x+47f,y+28f,w-52f,13f,soft)
-   fittedText(c,value,x+47f,y+66f,w-53f,25f,ink,true)
+   glyph(c,kind,x+13f,y+15f,29f)
+   fittedText(c,title,x+47f,y+27f,w-52f,12f,soft)
+   fittedText(c,value,x+47f,y+59f,w-53f,24f,ink,true)
   }else{
-   glyph(c,kind,x+15f,y+18f,31f)
-   fittedText(c,title,x+66f,y+29f,w-73f,13f,soft)
-   fittedText(c,value,x+66f,y+61f,w-73f,26f,ink,true)
+   glyph(c,kind,x+17f,y+16f,30f)
+   fittedText(c,title,x+65f,y+27f,w-72f,12f,soft)
+   fittedText(c,value,x+65f,y+57f,w-72f,25f,ink,true)
   }
   if(large){
    color(0xff56301a.toInt());c.drawRoundRect(x+13f,y+h-13f,x+w-13f,y+h-7f,4f,4f,p)
@@ -184,12 +187,12 @@ class CockpitView(context: Context): View(context) {
   color(0xffffbc4b.toInt());c.drawCircle(cx,pivotY,2.3f,p)
   // Digital readout: an inset black circular cap, not a second semicircle.
   // Its upper border starts below the 3-4 numerals and leaves the arc visible.
-  val cap=RectF(cx-57f,cy-47f,cx+57f,cy+18f)
+  val cap=RectF(cx-57f,cy-35f,cx+57f,cy+18f)
   color(0xff090605.toInt())
   c.drawOval(cap,p)
   color(0xff95501f.toInt(),135);p.style=Paint.Style.STROKE;p.strokeWidth=1.15f
-  c.drawArc(cap,194f,152f,false,p);p.style=Paint.Style.FILL
-  text(c,"×1000 об/мин",cx,cy-43f,10.3f,soft,false,true)
+  c.drawArc(cap,200f,140f,false,p);p.style=Paint.Style.FILL
+  text(c,"×1000 об/мин",cx,cy-52f,10f,0xffd79b65.toInt(),false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
   text(c,value,cx,cy+4f,40f,ink,true,true)
   text(c,"об/мин",cx,cy+17f,11f,soft,false,true)
