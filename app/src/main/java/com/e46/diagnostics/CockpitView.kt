@@ -42,14 +42,18 @@ class CockpitView(context: Context): View(context) {
   color(0xffff9d37.toInt(),85);p.style=Paint.Style.STROKE;p.strokeWidth=1.1f
   c.drawRoundRect(x+.6f,y+.6f,x+w-.6f,y+h-.6f,r,r,p)
   p.style=Paint.Style.FILL
-  // Diffused warm light at the lower edge, rather than a solid orange stripe.
-  color(0xffff8b22.toInt(),155)
-  p.setShadowLayer(12f,0f,-2f,0xaaff6d10.toInt())
-  c.drawRoundRect(x+14f,y+h-4f,x+w-14f,y+h-2.5f,2f,2f,p)
-  p.clearShadowLayer()
-  p.shader=LinearGradient(x,y+h-22f,x,y+h,intArrayOf(0x00ff8d1e,0x15ff8d1e,0x44ff8d1e),null,Shader.TileMode.CLAMP)
-  c.drawRoundRect(x+12f,y+h-21f,x+w-12f,y+h-3f,6f,6f,p)
-  p.shader=null
+  // Warm light is reflected in the panel surface, with a concentrated
+  // amber highlight at the bottom (instead of a flat painted rectangle).
+  color(0xffe67919.toInt(),140)
+  p.shader=LinearGradient(x,y+h-36f,x,y+h,
+   intArrayOf(0x00ff922b,0x0dff922b,0x36ff8a1d,0x88ff9b32.toInt()),null,Shader.TileMode.CLAMP)
+  c.drawRoundRect(x+2f,y+3f,x+w-2f,y+h-2f,r,r,p);p.shader=null
+  color(0xffff9a29.toInt(),180);p.setShadowLayer(8f,0f,-2f,0xffff7114.toInt())
+  c.drawRoundRect(x+13f,y+h-3.2f,x+w-13f,y+h-2f,2f,2f,p);p.clearShadowLayer()
+  // Soft top-left reflection to reproduce the glossy inset card surface.
+  p.shader=LinearGradient(x,y,x+w*.65f,y+h*.65f,
+   intArrayOf(0x223e2618,0x0c25170d,0x0025170d),null,Shader.TileMode.CLAMP)
+  c.drawRoundRect(x+2f,y+2f,x+w-2f,y+h-3f,r,r,p);p.shader=null
  }
  private fun line(c:Canvas,x:Float,y:Float,xx:Float,yy:Float,col:Int=ink,weight:Float=2f){
   color(col);p.style=Paint.Style.STROKE;p.strokeCap=Paint.Cap.ROUND;p.strokeWidth=weight;c.drawLine(x,y,xx,yy,p);p.style=Paint.Style.FILL
@@ -120,17 +124,14 @@ class CockpitView(context: Context): View(context) {
   // A recessed dial face makes the scale readable against the black dashboard.
   color(0xff080503.toInt());p.shader=RadialGradient(cx,cy-26f,r, intArrayOf(0xff26150a.toInt(),0xff100905.toInt(),0xff050403.toInt()),null,Shader.TileMode.CLAMP)
   c.drawArc(cx-r+5f,cy-r+5f,cx+r-5f,cy+r-5f,180f,180f,true,p);p.shader=null
-  // True half-circle dial, with three blurred luminous rings.
-  for(i in 0..3){
-   color(ink,if(i==0)24 else if(i==1)31 else if(i==2)42 else 65)
-   p.style=Paint.Style.STROKE;p.strokeWidth=14f-i*2.7f;p.strokeCap=Paint.Cap.ROUND
-   p.setShadowLayer(7f+i*1.8f,0f,0f,ink)
-   c.drawArc(cx-r,cy-r,cx+r,cy+r,180f,152f,false,p)
-   p.clearShadowLayer();p.style=Paint.Style.FILL
-  }
-  arc(c,cx,cy,r,180f,152f,0xffffa53a.toInt(),4.2f)
-  arc(c,cx,cy,r-8f,180f,180f,0x553f200d,1.2f)
-  arc(c,cx,cy,r,332f,28f,red,6.2f)
+  // Tight instrument bezel: subtle halo, sharp scale and short redline.
+  color(ink,32);p.style=Paint.Style.STROKE;p.strokeWidth=8f
+  p.setShadowLayer(5f,0f,0f,ink)
+  c.drawArc(cx-r,cy-r,cx+r,cy+r,180f,180f,false,p)
+  p.clearShadowLayer();p.style=Paint.Style.FILL
+  arc(c,cx,cy,r,180f,180f,0xffb46a2b.toInt(),2.2f)
+  arc(c,cx,cy,r-6f,180f,180f,0x553f200d,1f)
+  arc(c,cx,cy,r,334f,26f,red,3.7f)
   for(i in 0..35){
    val angle=Math.PI+Math.PI*i/35.0
    val major=i%5==0
@@ -158,12 +159,12 @@ class CockpitView(context: Context): View(context) {
   }
   // The original image has an open semicircle and a separate dark
   // digital pod BELOW the spindle, not a panel covering the upper scale.
-  val podY=153f
+  val podY=149f
   color(0xff070403.toInt())
-  c.drawRoundRect(cx-56f,podY-29f,cx+56f,podY+23f,28f,28f,p)
+  c.drawRoundRect(cx-54f,podY-25f,cx+54f,podY+23f,25f,25f,p)
   color(0xff9c5526.toInt(),155);p.style=Paint.Style.STROKE;p.strokeWidth=1.25f
-  c.drawArc(cx-56f,podY-29f,cx+56f,podY+58f,190f,160f,false,p);p.style=Paint.Style.FILL
-  text(c,"×1000 об/мин",cx,111f,10.5f,soft,false,true)
+  c.drawArc(cx-54f,podY-25f,cx+54f,podY+54f,190f,160f,false,p);p.style=Paint.Style.FILL
+  text(c,"×1000 об/мин",cx,108f,10.5f,soft,false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
   text(c,value,cx,157f,40f,ink,true,true)
   text(c,"об/мин",cx,173f,11f,soft,false,true)
