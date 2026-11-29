@@ -148,10 +148,10 @@ class MainActivity : Activity() {
   val rpm=if(rpmBytes!=null && rpmBytes.size>=2)(rpmBytes[0]*256+rpmBytes[1])/4f else null
   runOnUiThread{if(rpm!=null)cockpitView.rpm(rpm)}
   if(!ready || !pollingEnabled)return
-  val secondary=listOf("05" to "ОЖ","0D" to "Скорость","06" to "Краткосрочная 1–3","07" to "Долгосрочная 1–3","08" to "Краткосрочная 4–6","09" to "Долгосрочная 4–6","0F" to "Воздух","0B" to "Давление","10" to "ДМРВ","11" to "Дроссель")
+  val secondary=listOf("05" to "ОЖ","0D" to "Скорость","06" to "Краткосрочная 1–3","07" to "Долгосрочная 1–3","08" to "Краткосрочная 4–6","09" to "Долгосрочная 4–6","0F" to "Воздух","0B" to "Давление","10" to "ДМРВ","11" to "Дроссель","14" to "Лямбда B1S1 (В)","18" to "Лямбда B2S1 (В)")
   val (p,label)=secondary[secondaryIndex++ % secondary.size]
   val v=pid(p);val a=v?.getOrNull(0);val b=v?.getOrNull(1)
-  val result=if(a==null)"—" else when(p){"05","0F"->(a-40).toString()+" °C";"0D"->a.toString()+" км/ч";"0B"->a.toString()+" кПа";"10"->if(b!=null)String.format(java.util.Locale.US,"%.2f г/с",(a*256+b)/100.0) else "—";"11"->String.format(java.util.Locale.US,"%.1f %%",a*100.0/255);else->String.format(java.util.Locale.US,"%+.1f %%",(a-128)*100.0/128)}
+  val result=if(a==null)"—" else when(p){"05","0F"->(a-40).toString()+" °C";"0D"->a.toString()+" км/ч";"0B"->a.toString()+" кПа";"10"->if(b!=null)String.format(java.util.Locale.US,"%.2f г/с",(a*256+b)/100.0) else "—";"14","18"->String.format(java.util.Locale.US,"%.3f В",a/200.0);"11"->String.format(java.util.Locale.US,"%.1f %%",a*100.0/255);else->String.format(java.util.Locale.US,"%+.1f %%",(a-128)*100.0/128)}
   runOnUiThread{cockpitView.metric(label,result);if(label in correctionTiles){val pct=if(a==null)null else (a-128)*100.0/128;}}
   if(ready && pollingEnabled && voltageTick++ % 9==0){val voltage=cmd("ATRV");runOnUiThread{cockpitView.metric("Напряжение",voltage)}}
  }
