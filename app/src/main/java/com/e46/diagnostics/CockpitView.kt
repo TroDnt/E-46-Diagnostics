@@ -36,29 +36,35 @@ class CockpitView(context: Context): View(context) {
   color(col);p.textSize=size;p.typeface=Typeface.create("sans-serif",if(bold)Typeface.BOLD else Typeface.NORMAL);p.textAlign=if(center)Paint.Align.CENTER else Paint.Align.LEFT;c.drawText(s,x,y,p)
  }
  private fun rr(c:Canvas,x:Float,y:Float,w:Float,h:Float,r:Float=12f){
-  // Layered glass panel: dark center, warm reflection at the upper edge
-  // and a smooth amber bloom concentrated along the bottom rim.
+  // Glossy smoked glass, with a continuous bronze-to-amber reflection.
+  c.save()
+  val shape=Path().apply{addRoundRect(RectF(x,y,x+w,y+h),r,r,Path.Direction.CW)}
+  c.clipPath(shape)
   color(Color.WHITE)
-  p.shader=LinearGradient(x,y,x+w*.42f,y+h,
-   intArrayOf(0xff51321f.toInt(),0xff25160f.toInt(),0xff080605.toInt()),
-   floatArrayOf(0f,.43f,1f),Shader.TileMode.CLAMP)
-  c.drawRoundRect(x,y,x+w,y+h,r,r,p);p.shader=null
+  p.shader=LinearGradient(x,y,x+w*.40f,y+h,
+   intArrayOf(0xff4b2e1e.toInt(),0xff23150e.toInt(),0xff080605.toInt()),
+   floatArrayOf(0f,.40f,1f),Shader.TileMode.CLAMP)
+  c.drawRect(x,y,x+w,y+h,p);p.shader=null
+  // Soft glossy reflection: strongest upper left, fades into black.
   color(Color.WHITE)
-  p.shader=LinearGradient(x,y,x,y+h,
-   intArrayOf(0x334e311e,0x001d1009,0x00201009,0x3c9c4a0c),
-   floatArrayOf(0f,.28f,.72f,1f),Shader.TileMode.CLAMP)
-  c.drawRoundRect(x+1f,y+1f,x+w-1f,y+h-1f,r,r,p);p.shader=null
-  // Broad, translucent light reflected from the bottom of the card.
+  p.shader=LinearGradient(x,y,x+w*.72f,y+h*.75f,
+   intArrayOf(0x554f321f,0x152a180f,0x002a180f),
+   floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)
+  c.drawRect(x,y,x+w,y+h,p);p.shader=null
+  // Large radial amber reflection under the bottom edge, not a solid stripe.
   color(Color.WHITE)
-  p.shader=LinearGradient(x,y+h-28f,x,y+h,
-   intArrayOf(0x00ff901e,0x12ff8a17,0x42ff8717,0x88ff9b27.toInt()),
-   floatArrayOf(0f,.48f,.83f,1f),Shader.TileMode.CLAMP)
-  c.drawRoundRect(x+2f,y+h-28f,x+w-2f,y+h-2f,8f,8f,p);p.shader=null
-  // Smooth edge glow without a harsh rectangular highlight.
-  color(0xffd58a4e.toInt(),110);p.style=Paint.Style.STROKE;p.strokeWidth=1f
-  c.drawRoundRect(x+.6f,y+.6f,x+w-.6f,y+h-.6f,r,r,p);p.style=Paint.Style.FILL
-  color(0xffffa02d.toInt(),155);p.setShadowLayer(4f,0f,0f,0xffff8a18.toInt())
-  c.drawRoundRect(x+11f,y+h-2.5f,x+w-11f,y+h-1.5f,1f,1f,p);p.clearShadowLayer()
+  p.shader=RadialGradient(x+w*.48f,y+h+8f,max(w*.66f,h*.65f),
+   intArrayOf(0xa0ff8a16.toInt(),0x3aff7d10,0x00ff7d10),
+   floatArrayOf(0f,.50f,1f),Shader.TileMode.CLAMP)
+  c.drawRect(x,y,x+w,y+h,p);p.shader=null
+  // Thin edge highlight and a restrained luminous bottom rim.
+  color(0xffdca06d.toInt(),125);p.style=Paint.Style.STROKE;p.strokeWidth=1.15f
+  c.drawRoundRect(x+.7f,y+.7f,x+w-.7f,y+h-.7f,r,r,p)
+  p.style=Paint.Style.FILL
+  color(0xffff9b2c.toInt(),160);p.setShadowLayer(5f,0f,-1f,0xffff8619.toInt())
+  c.drawRoundRect(x+11f,y+h-2.4f,x+w-11f,y+h-1.4f,1f,1f,p)
+  p.clearShadowLayer()
+  c.restore()
  }
  private fun line(c:Canvas,x:Float,y:Float,xx:Float,yy:Float,col:Int=ink,weight:Float=2f){
   color(col);p.style=Paint.Style.STROKE;p.strokeCap=Paint.Cap.ROUND;p.strokeWidth=weight;c.drawLine(x,y,xx,yy,p);p.style=Paint.Style.FILL
@@ -108,13 +114,13 @@ class CockpitView(context: Context): View(context) {
    }
   }else if(large){
    // Reference: prominent icon, label and number, illuminated progress rail.
-   glyph(c,kind,x+13f,y+15f,29f)
-   fittedText(c,title,x+47f,y+27f,w-52f,12f,soft)
-   fittedText(c,value,x+47f,y+59f,w-53f,24f,ink,true)
+   glyph(c,kind,x+10f,y+15f,31f)
+   fittedText(c,title,x+46f,y+27f,w-49f,12f,soft)
+   fittedText(c,value,x+46f,y+58f,w-49f,25f,ink,true)
   }else{
-   glyph(c,kind,x+17f,y+16f,30f)
-   fittedText(c,title,x+65f,y+27f,w-72f,12f,soft)
-   fittedText(c,value,x+65f,y+57f,w-72f,25f,ink,true)
+   glyph(c,kind,x+13f,y+16f,32f)
+   fittedText(c,title,x+58f,y+27f,w-62f,12f,soft)
+   fittedText(c,value,x+58f,y+57f,w-62f,26f,ink,true)
   }
   if(large){
    color(0xff56301a.toInt());c.drawRoundRect(x+13f,y+h-13f,x+w-13f,y+h-7f,4f,4f,p)
