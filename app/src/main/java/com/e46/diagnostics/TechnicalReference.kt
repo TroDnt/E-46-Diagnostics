@@ -10,6 +10,14 @@ import android.net.Uri
 class TechnicalReference(private val activity:Activity) {
  private data class Article(val title:String,val keys:String,val body:String)
  private val articles=listOf(
+ Article("16. Электрика — ближний и дальний свет","H7 лампочка фара галоген","H7, 12 В, 55 Вт на каждую лампу ближнего и дальнего света. Цоколь PX26d. Источники: HELLA каталог E46; Philips Classic Car Lighting 2001 320i. Не касаться стекла пальцами."),
+ Article("17. Электрика — габариты","W5W T10 лампочка габарит","Передние габариты W5W, 12 В, 5 Вт, бесцокольная клиновая лампа. Источник: HELLA E46."),
+ Article("18. Электрика — противотуманки","HB4 H11 ПТФ лампа","До 09/2001 стандартный бампер: HB4 (9006), 12 В, 51 Вт по HELLA. С 09/2001: H11, 12 В, 55 Вт. M-пакет и заменённые фары могут отличаться. Проверить маркировку старой лампы. Источник: HELLA, каталог E46 Sedan."),
+ Article("19. Электрика — указатели поворота","P21W PY21W поворотник","12 В, 21 Вт. P21W прозрачная, PY21W янтарная, отличаются расположением штифтов. Выбрать по установленному патрону и цвету рассеивателя. Источник: Philips Classic Car Lighting, 320i 2001."),
+ Article("20. Электрика — предохранители салона","предохранитель бардачок F43 F47 F54 F55 F48 F60 F68 F59 F50 прикуриватель бензонасос печка","Справочно Bentley, таблица d 2000–2001. Сверять с картой именно своей машины. F43 5 А — приборы и OBD; F47 15/20 А — розетка; F48 30 А — передние стеклоподъёмники; F50 40 А — вентилятор отопителя; F54 15 А — насос топлива; F55 15 А — сигнал; F59 30 А — омыватель; F60 25 А — центральный замок; F68 30 А — обогрев заднего стекла. Панель над бардачком, два поворотных фиксатора. Не повышать номинал."),
+ Article("21. Электрика — блоки питания","E-box F108 предохранитель блок двигатель багажник","Три места: над бардачком, короб электроники в задней левой части моторного отсека, силовая вставка возле аккумулятора в багажнике. F108 200 А по Bentley 610-2. F5 в E-box не путать с F5 салона. Работы с силовыми цепями требуют обесточивания."),
+ Article("22. Электрика — зарядка и запуск","аккумулятор генератор стартер напряжение","При проблемах запуска проверить заряд АКБ, клеммы, массу двигателя и падение напряжения под нагрузкой. Проверять зарядку мультиметром на клеммах с потребителями и без. Не снимать клемму при работающем моторе. Диагностическая памятка, Bentley группа 121."),
+
  Article("09. Механика — компрессия","компрессия цилиндр троит","BMW TIS 11 00 M54 B22: минимальное давление компрессии 10–11 бар, значения по цилиндрам должны быть примерно одинаковыми. Степень сжатия 10,8:1 не равна давлению компрессии. При измерении сравнивать цилиндры в одинаковых условиях, отключив подачу топлива и зажигание по сервисной процедуре."),
  Article("10. Зажигание — порядок цилиндров","свечи катушки цилиндр банк P0301 P0302 P0303 P0304 P0305 P0306","Цилиндр 1 со стороны привода ГРМ. Порядок работы 1–5–3–6–2–4. Банк 1: цилиндры 1–3; банк 2: 4–6. Источники: технические данные BMW E46, Bentley, Ignition System. При отключении разъёмов выключать зажигание."),
  Article("11. Смазка — давление масла","масленка давление масла насос","Минимум на холостом ходу 0,5 бар, настройка редукционного клапана 4 бар (справочные данные BMW E46, bmwman.ru, технические данные шестицилиндровых двигателей). Проверять механическим манометром по сервисной процедуре; лампа давления не является измерителем. При красной лампе давления остановить двигатель."),
@@ -41,6 +49,7 @@ class TechnicalReference(private val activity:Activity) {
  private fun openBook(slot:Int){val value=prefs.getString("book"+slot,null);if(value==null){importBook(slot);return};try{activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(value),"application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){Toast.makeText(activity,"Нужна программа для чтения PDF или повторный импорт",Toast.LENGTH_LONG).show()}}
  private data class Illustration(val slot:Int,val page:Int,val caption:String)
  private fun illustrations(a:Article):List<Illustration>{
+ if(a.title.contains("предохранители салона")||a.title.contains("блоки питания"))return listOf(Illustration(1,19,"Haynes: проверка ламп и предохранителей"))
  val h=Illustration(1,25,"Haynes: расположение компонентов M54 (показан 2,5 л)")
  val v=Illustration(0,124,"Bentley: устройство VANOS")
  val i=Illustration(0,1018,"Bentley: датчики и компоненты под впуском")
@@ -69,9 +78,27 @@ class TechnicalReference(private val activity:Activity) {
  }
  }catch(e:Exception){null}
  }
+ private fun electricalDrawing(a:Article):android.graphics.Bitmap? {
+ val title=a.title
+ val type=when {title.contains("ближний")->"H7";title.contains("габариты")->"W5W";title.contains("противотуманки")->"HB4 / H11";title.contains("поворота")->"P21W / PY21W";title.contains("предохранители салона")->"FUSE";else->return null}
+ val b=android.graphics.Bitmap.createBitmap(900,340,android.graphics.Bitmap.Config.ARGB_8888)
+ val c=android.graphics.Canvas(b);c.drawColor(android.graphics.Color.rgb(25,25,25))
+ val p=android.graphics.Paint(3);p.color=android.graphics.Color.WHITE;p.textSize=28f
+ c.drawText("Условный рисунок • "+type,24f,38f,p)
+ if(type=="FUSE"){
+ val amps=listOf("5","7.5","10","15","20","25","30","40")
+ val colors=listOf(0xffc4a477,0xff835437,0xffd83737,0xff337bd0,0xffefd23b,0xffdddddd,0xff319854,0xffec912d)
+ for(j in amps.indices){val x=25f+j*108f;p.color=0xffaaaaaa.toInt();c.drawRect(x+15,175f,x+31,255f,p);c.drawRect(x+57,175f,x+73,255f,p);p.color=colors[j].toInt();c.drawRoundRect(x,90f,x+88,187f,9f,9f,p);p.color=android.graphics.Color.BLACK;c.drawText(amps[j],x+12,145f,p)}
+ }else{
+ p.color=0xffb8d9e6.toInt();c.drawRoundRect(375f,65f,525f,205f,55f,55f,p)
+ p.color=0xffa9a9a9.toInt();if(type=="W5W"){c.drawRect(410f,195f,490f,275f,p)}else{c.drawRect(340f,195f,560f,220f,p);c.drawRect(385f,220f,515f,275f,p)}
+ p.color=0xffdedede.toInt();p.textSize=22f;c.drawText("Схема, не фотография; форму и цоколь сверять с оригиналом",25f,320f,p)
+ };return b
+ }
  private fun showArticle(a:Article){
  val panel=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setPadding(20,12,20,12)}
  panel.addView(TextView(activity).apply{text=a.body+"\n\nКраткая диагностическая памятка, не заводская процедура ремонта.";textSize=16f})
+ electricalDrawing(a)?.let{bitmap->panel.addView(ImageView(activity).apply{setImageBitmap(bitmap);adjustViewBounds=true})}
  for(item in illustrations(a)){
  panel.addView(TextView(activity).apply{text="\n"+item.caption+" • PDF стр. "+item.page})
  val bitmap=renderPage(item)
