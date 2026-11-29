@@ -230,6 +230,11 @@ class CockpitView(context: Context): View(context) {
    }
   };graph.minimumHeight=(300*resources.displayMetrics.density).toInt();android.app.AlertDialog.Builder(context).setView(graph).setPositiveButton("Закрыть",null).show()
  }
+ override fun onTouchEvent(e:android.view.MotionEvent):Boolean{
+  if(e.action==android.view.MotionEvent.ACTION_DOWN)return true
+  if(e.action==android.view.MotionEvent.ACTION_UP){val x=e.x*W/width;val y=e.y*W/width;val key=when{y<166f->if(x<229f)"Обороты" else if(y<84f)"Скорость" else "ДМРВ";y in 172f..250f->if(x<120f)"ОЖ" else if(x<240f)"Напряжение" else "Дроссель";y in 257f..327f->if(x<180f)"Воздух" else "Давление";else->null};if(key!=null){if(history[key].isNullOrEmpty())android.widget.Toast.makeText(context,"Нет данных: "+key,android.widget.Toast.LENGTH_SHORT).show() else showGraph(key)}else if(y in 334f..375f){android.app.AlertDialog.Builder(context).setTitle("Топливные коррекции").setMessage("STFT — текущая коррекция смеси. LTFT — накопленная адаптация. Положительные значения означают добавление топлива, отрицательные — уменьшение. Оценивать следует на прогретом двигателе в замкнутом контуре.").setPositiveButton("Закрыть",null).show()};performClick();return true};return true
+ }
+ override fun performClick():Boolean{super.performClick();return true}
  override fun onDraw(c:Canvas){
   super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
   // Hero: 2:1 tachometer and twin right-side instruments.
