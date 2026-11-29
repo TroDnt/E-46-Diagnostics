@@ -10,6 +10,9 @@ import kotlin.math.*
 class CockpitView(context: Context): View(context) {
  private val p=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
  init { setLayerType(View.LAYER_TYPE_SOFTWARE,null) }
+ var onActivity:((Boolean)->Unit)?=null
+ private val history=mutableMapOf<String,MutableList<Pair<Long,Float>>>()
+ private fun record(key:String,n:Float){val list=history.getOrPut(key){mutableListOf()};list.add(SystemClock.uptimeMillis() to n);if(list.size>180)list.removeAt(0)}
  private val values=mutableMapOf<String,String>()
  private val ink=Color.rgb(255,161,52)
  private val soft=Color.rgb(242,203,164)
@@ -25,9 +28,9 @@ class CockpitView(context: Context): View(context) {
  private val H=492f
  private val metricUpdated=mutableMapOf<String,Long>()
  private fun trimColor(v:String):Int { val n=v.replace("%","").replace(",",".").trim().toFloatOrNull() ?: return ink;return when { kotlin.math.abs(n)>=15f -> red; kotlin.math.abs(n)>=8f -> 0xffffc15b.toInt();else -> green } }
- fun metric(key:String,value:String){values[key]=value;metricUpdated[key]=SystemClock.uptimeMillis();invalidate()}
- fun connection(value:Boolean){connected=value;if(!value){values.clear();metricUpdated.clear();received=0L;rpm=0f;target=0f};invalidate()}
- fun rpm(value:Float){if(!value.isFinite())return;updateNeedle();from=rpm;target=value.coerceIn(0f,7000f);tick=SystemClock.uptimeMillis();received=tick;invalidate()}
+ fun metric(key:String,value:String){values[key]=value;Regex("-?\\d+(?:[.,]\\d+)?").find(value)?.value?.replace(",",".")?.toFloatOrNull()?.let{record(key,it)};metricUpdated[key]=SystemClock.uptimeMillis();invalidate()}
+ fun connection(value:Boolean){connected=value;if(!value){values.clear();history.clear();onActivity?.invoke(false);metricUpdated.clear();received=0L;rpm=0f;target=0f};invalidate()}
+ fun rpm(value:Float){if(!value.isFinite())return;updateNeedle();from=rpm;target=value.coerceIn(0f,7000f);tick=SystemClock.uptimeMillis();received=tick;record("Обороты",value);onActivity?.invoke(true);invalidate()}
  fun clear(){connection(false)}
  private fun updateNeedle(){val t=((SystemClock.uptimeMillis()-tick)/420f).coerceIn(0f,1f);rpm=from+(target-from)*t*t*(3f-2f*t)}
  override fun onMeasure(w:Int,h:Int){val width=MeasureSpec.getSize(w);setMeasuredDimension(width,(width*H/W).roundToInt())}
@@ -171,6 +174,7 @@ class CockpitView(context: Context): View(context) {
    text(c,i.toString(),x,y,15f,if(i==7)red else ink,true,true)
   }
   val fresh=connected && received>0L && SystemClock.uptimeMillis()-received<5000L
+  onActivity?.invoke(fresh)
   val shown=if(fresh)rpm else 0f
   // Tapered needle with a short counterweight, drawn before the digital readout.
   val angle=Math.PI+Math.PI*shown/7000.0
@@ -205,6 +209,26 @@ class CockpitView(context: Context): View(context) {
   text(c,value,cx,cy+46f,40f,ink,true,true)
   text(c,"об/мин",cx,cy+56f,11f,soft,false,true)
   if(connected)postInvalidateDelayed(if(received>0L && SystemClock.uptimeMillis()-tick<440L)16L else 1000L)
+ }
+ fun showGraphs(){
+  val keys=history.keys.sorted().toTypedArray()
+  if(keys.isEmpty()){android.widget.Toast.makeText(context,"Нет данных для графика",android.widget.Toast.LENGTH_SHORT).show();return}
+  android.app.AlertDialog.Builder(context).setTitle("Выберите показатель").setItems(keys){_,i->showGraph(keys[i])}.show()
+ }
+ private fun showGraph(key:String){
+  val graph=object:View(context){
+   private val brush=Paint(Paint.ANTI_ALIAS_FLAG)
+   override fun onDraw(canvas:Canvas){
+    super.onDraw(canvas);canvas.drawColor(0xff100a07.toInt());val data=history[key].orEmpty().toList();brush.color=ink;brush.textSize=32f
+    canvas.drawText(key,20f,42f,brush)
+    if(data.isNotEmpty()){
+     val lo=data.minOf{it.second};val hi=data.maxOf{it.second};val span=max(hi-lo,0.01f);val duration=max(1L,data.last().first-data.first().first).toFloat()
+     canvas.drawText(String.format(java.util.Locale.US,"%.2f",data.last().second),20f,82f,brush)
+     brush.strokeWidth=3f;for(i in 1 until data.size){val a=data[i-1];val b=data[i];canvas.drawLine(20f+(width-40f)*(a.first-data.first().first)/duration,height-45f-(height-150f)*(a.second-lo)/span,20f+(width-40f)*(b.first-data.first().first)/duration,height-45f-(height-150f)*(b.second-lo)/span,brush)}
+     brush.textSize=22f;canvas.drawText("min: $lo   max: $hi",20f,height-12f,brush)
+    };postInvalidateDelayed(500L)
+   }
+  };graph.minimumHeight=(300*resources.displayMetrics.density).toInt();android.app.AlertDialog.Builder(context).setView(graph).setPositiveButton("Закрыть",null).show()
  }
  override fun onDraw(c:Canvas){
   super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
