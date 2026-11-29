@@ -105,16 +105,16 @@ class CockpitView(context: Context): View(context) {
    // Reference: the speedometer is a giant digit at the right, not a
    // generic label/value tile. MAF uses a separate engine-icon layout.
    if(kind=="speed"){
-    glyph(c,kind,x+11f,y+22f,30f)
+    glyph(c,kind,x+11f,y+19f,30f)
     val number=value.substringBefore(" ").trim()
     color(ink);p.typeface=Typeface.create("sans-serif-condensed",Typeface.BOLD);p.textSize=40f
     while(p.textSize>19f && p.measureText(number)>48f)p.textSize-=1f
-    p.textAlign=Paint.Align.RIGHT;c.drawText(number,x+w-37f,y+55f,p)
+    p.textAlign=Paint.Align.RIGHT;c.drawText(number,x+w-37f,y+47f,p)
     text(c,"км/ч",x+w-34f,y+55f,11f,ink)
    }else{
     glyph(c,kind,x+9f,y+21f,29f)
     fittedText(c,title,x+44f,y+29f,w-50f,12f,soft)
-    fittedText(c,value,x+44f,y+60f,w-50f,24f,ink,true)
+    fittedText(c,value,x+44f,y+53f,w-50f,24f,ink,true)
    }
   }else if(large){
    // Reference: prominent icon, label and number, illuminated progress rail.
@@ -138,8 +138,8 @@ class CockpitView(context: Context): View(context) {
  private fun tach(c:Canvas){
   // One continuous half-dial, designed for the 229 x 174 reference area.
   // The glow is confined to the rim, never painted as a huge blurry band.
-  val cx=113f;val cy=132f;val r=108f
-  c.save();c.translate(0f,cy);c.scale(1f,.76f);c.translate(0f,-cy)
+  val cx=113f;val cy=112f;val r=108f
+  c.save();c.translate(0f,cy);c.scale(1f,.94f);c.translate(0f,-cy)
   val left=cx-r;val top=cy-r;val right=cx+r
   color(0xff070504.toInt())
   p.shader=RadialGradient(cx,cy-16f,r,
@@ -158,7 +158,7 @@ class CockpitView(context: Context): View(context) {
   for(i in 0..35){
    val angle=Math.PI+Math.PI*i/35.0
    val major=i%5==0
-   val middle=i%5==0
+   val middle=false
    val inner=if(major)r-21f else if(middle)r-15f else r-11f
    val outer=r-5f
    val x1=cx+cos(angle).toFloat()*inner
@@ -170,8 +170,8 @@ class CockpitView(context: Context): View(context) {
   // The numerals follow the inner arc, rather than a horizontal row.
   for(i in 0..7){
    val angle=Math.PI+Math.PI*i/7.0
-   val x=cx+cos(angle).toFloat()*(r-37f)
-   val y=cy+sin(angle).toFloat()*(r-37f)+4.5f
+   val x=cx+cos(angle).toFloat()*(r-28f)
+   val y=cy+sin(angle).toFloat()*(r-28f)+4.5f
    text(c,i.toString(),x,y,15f,if(i==7)red else ink,true,true)
   }
   val fresh=connected && received>0L && SystemClock.uptimeMillis()-received<5000L
@@ -199,15 +199,15 @@ class CockpitView(context: Context): View(context) {
   c.restore()
   // Digital readout: an inset black circular cap, not a second semicircle.
   // The dial sits high like the reference, while the digital pod is lower.
-  val cap=RectF(cx-66f,cy-40f,cx+66f,cy+42f)
+  val cap=RectF(cx-61f,cy-34f,cx+61f,cy+65f)
   color(0xff090605.toInt())
   c.drawOval(cap,p)
   color(0xff95501f.toInt(),135);p.style=Paint.Style.STROKE;p.strokeWidth=1.15f
   c.drawArc(cap,200f,140f,false,p);p.style=Paint.Style.FILL
-  text(c,"×1000 об/мин",cx,cy-49f,10f,0xffd79b65.toInt(),false,true)
+  text(c,"×1000 об/мин",cx,cy-47f,10f,0xffd79b65.toInt(),false,true)
   val value=if(fresh)rpm.roundToInt().toString() else "—"
   text(c,value,cx,cy+9f,43f,ink,true,true)
-  text(c,"об/мин",cx,cy+23f,11f,soft,false,true)
+  text(c,"об/мин",cx,cy+25f,11f,soft,false,true)
   if(connected)postInvalidateDelayed(if(received>0L && SystemClock.uptimeMillis()-tick<440L)16L else 1000L)
  }
  fun showGraphs(){
@@ -232,15 +232,15 @@ class CockpitView(context: Context): View(context) {
  }
  override fun onTouchEvent(e:android.view.MotionEvent):Boolean{
   if(e.action==android.view.MotionEvent.ACTION_DOWN)return true
-  if(e.action==android.view.MotionEvent.ACTION_UP){val x=e.x*W/width;val y=e.y*W/width;val key=when{y<166f->if(x<229f)"Обороты" else if(y<84f)"Скорость" else "ДМРВ";y in 172f..250f->if(x<120f)"ОЖ" else if(x<240f)"Напряжение" else "Дроссель";y in 257f..327f->if(x<180f)"Воздух" else "Давление";else->null};if(key!=null){if(history[key].isNullOrEmpty())android.widget.Toast.makeText(context,"Нет данных: "+key,android.widget.Toast.LENGTH_SHORT).show() else showGraph(key)}else if(y in 334f..375f){android.app.AlertDialog.Builder(context).setTitle("Топливные коррекции").setMessage("STFT — текущая коррекция смеси. LTFT — накопленная адаптация. Положительные значения означают добавление топлива, отрицательные — уменьшение. Оценивать следует на прогретом двигателе в замкнутом контуре.").setPositiveButton("Закрыть",null).show()};performClick();return true};return true
+  if(e.action==android.view.MotionEvent.ACTION_UP){val x=e.x*W/width;val y=e.y*W/width;val key=when{y<166f->if(x<229f)"Обороты" else if(y<77f)"Скорость" else "ДМРВ";y in 172f..250f->if(x<120f)"ОЖ" else if(x<240f)"Напряжение" else "Дроссель";y in 257f..327f->if(x<180f)"Воздух" else "Давление";else->null};if(key!=null){if(history[key].isNullOrEmpty())android.widget.Toast.makeText(context,"Нет данных: "+key,android.widget.Toast.LENGTH_SHORT).show() else showGraph(key)}else if(y in 334f..375f){android.app.AlertDialog.Builder(context).setTitle("Топливные коррекции").setMessage("STFT — текущая коррекция смеси. LTFT — накопленная адаптация. Положительные значения означают добавление топлива, отрицательные — уменьшение. Оценивать следует на прогретом двигателе в замкнутом контуре.").setPositiveButton("Закрыть",null).show()};performClick();return true};return true
  }
  override fun performClick():Boolean{super.performClick();return true}
  override fun onDraw(c:Canvas){
   super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
   // Hero: 2:1 tachometer and twin right-side instruments.
   tach(c)
-  card(c,231f,2f,127f,78f,"Скорость","Скорость","speed")
-  card(c,231f,88f,127f,78f,"ДМРВ","Расход воздуха","engine")
+  card(c,231f,5f,127f,68f,"Скорость","Скорость","speed")
+  card(c,231f,81f,127f,72f,"ДМРВ","Расход воздуха","engine")
   card(c,2f,172f,114f,78f,"ОЖ","ОЖ","temp",true)
   card(c,123f,172f,114f,78f,"Напряжение","Напряжение","battery",true)
   card(c,244f,172f,114f,78f,"Дроссель","Дроссель","throttle",true)
