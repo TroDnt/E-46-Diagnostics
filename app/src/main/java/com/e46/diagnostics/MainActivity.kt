@@ -52,7 +52,7 @@ class MainActivity : Activity() {
  root.setOnApplyWindowInsetsListener { view, insets ->
   val topInset=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()).top else insets.systemWindowInsetTop
   val navBottom=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom else insets.systemWindowInsetBottom
-  view.setPadding(dp(10),topInset+dp(8),dp(10),navBottom+dp(8))
+  view.setPadding(dp(10),topInset+dp(8),dp(10),navBottom+dp(2))
   insets
  }
  val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
