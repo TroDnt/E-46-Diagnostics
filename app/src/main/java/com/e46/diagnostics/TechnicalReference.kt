@@ -39,12 +39,58 @@ class TechnicalReference(private val activity:Activity) {
  fun importBook(slot:Int){activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="application/pdf";addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)},70+slot)}
  fun accept(request:Int,data:Intent?){val uri=data?.data ?: return;try{activity.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);prefs.edit().putString("book"+(request-70),uri.toString()).apply();Toast.makeText(activity,"Справочник подключён",Toast.LENGTH_SHORT).show()}catch(e:Exception){Toast.makeText(activity,"Не удалось сохранить доступ к PDF",Toast.LENGTH_LONG).show()}}
  private fun openBook(slot:Int){val value=prefs.getString("book"+slot,null);if(value==null){importBook(slot);return};try{activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(value),"application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){Toast.makeText(activity,"Нужна программа для чтения PDF или повторный импорт",Toast.LENGTH_LONG).show()}}
+ private data class Illustration(val slot:Int,val page:Int,val caption:String)
+ private fun illustrations(a:Article):List<Illustration>{
+ val h=Illustration(1,25,"Haynes: расположение компонентов M54 (показан 2,5 л)")
+ val v=Illustration(0,124,"Bentley: устройство VANOS")
+ val i=Illustration(0,1018,"Bentley: датчики и компоненты под впуском")
+ return when {
+ a.title.contains("VANOS")->listOf(v)
+ a.title.contains("зажиган",true)->listOf(Illustration(0,314,"Bentley: порядок работы цилиндров"),i)
+ a.title.contains("Охлаждение",true)->listOf(Illustration(0,379,"Bentley: охлаждение и удаление воздуха"),h)
+ a.title.contains("масло",true)->listOf(Illustration(1,14,"Haynes: проверка уровня масла"),h)
+ a.title.contains("Датчики",true)||a.title.contains("холостого",true)||a.title.contains("заслонка",true)||a.title.contains("ДМРВ",true)||a.title.contains("смесь",true)->listOf(h,i)
+ else->emptyList()
+ }
+ }
+ private fun renderPage(item:Illustration):android.graphics.Bitmap? {
+ val uri=prefs.getString("book"+item.slot,null) ?: return null
+ return try {
+ val fd=activity.contentResolver.openFileDescriptor(Uri.parse(uri),"r") ?: return null
+ android.graphics.pdf.PdfRenderer(fd).use { renderer ->
+ if(item.page>renderer.pageCount)return null
+ renderer.openPage(item.page-1).use { page ->
+ val width=1400;val height=(width.toDouble()*page.height/page.width).toInt().coerceAtLeast(1)
+ val bitmap=android.graphics.Bitmap.createBitmap(width,height,android.graphics.Bitmap.Config.ARGB_8888)
+ bitmap.eraseColor(android.graphics.Color.WHITE)
+ page.render(bitmap,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+ bitmap
+ }
+ }
+ }catch(e:Exception){null}
+ }
+ private fun showArticle(a:Article){
+ val panel=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setPadding(20,12,20,12)}
+ panel.addView(TextView(activity).apply{text=a.body+"\n\nКраткая диагностическая памятка, не заводская процедура ремонта.";textSize=16f})
+ for(item in illustrations(a)){
+ panel.addView(TextView(activity).apply{text="\n"+item.caption+" • PDF стр. "+item.page})
+ val bitmap=renderPage(item)
+ if(bitmap==null){panel.addView(Button(activity).apply{text="Подключить руководство";setOnClickListener{importBook(item.slot)}})}
+ else panel.addView(ImageView(activity).apply{setImageBitmap(bitmap);adjustViewBounds=true;setOnClickListener{
+ val zoom=ImageView(activity).apply{setImageBitmap(bitmap);adjustViewBounds=true}
+ val horizontal=HorizontalScrollView(activity);val vertical=ScrollView(activity);horizontal.addView(zoom,android.view.ViewGroup.LayoutParams(bitmap.width*2,bitmap.height*2));vertical.addView(horizontal)
+ AlertDialog.Builder(activity).setTitle(item.caption).setView(vertical).setPositiveButton("Закрыть",null).show()
+ }})
+ }
+ val scroll=ScrollView(activity);scroll.addView(panel)
+ AlertDialog.Builder(activity).setTitle(a.title).setView(scroll).setPositiveButton("Закрыть",null).show()
+ }
  fun show(query:String=""){
  val panel=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setPadding(20,12,20,12)}
  val search=EditText(activity).apply{hint="Поиск: VANOS, масло, P0171…";setText(query)};panel.addView(search)
  val results=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL};val scroll=ScrollView(activity);scroll.addView(results);panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  fun add(parent:LinearLayout,title:String,action:()->Unit){parent.addView(Button(activity).apply{text=title;isAllCaps=false;setOnClickListener{action()}})}
- fun refresh(){results.removeAllViews();val q=search.text.toString().trim();val found=articles.filter{q.isEmpty()||(it.title+" "+it.keys+" "+it.body).contains(q,true)};if(found.isEmpty())results.addView(TextView(activity).apply{text="Статья пока отсутствует"});for(a in found.sortedBy{it.title})add(results,a.title){AlertDialog.Builder(activity).setTitle(a.title).setMessage(a.body+"\n\nКраткая диагностическая памятка, не заводская процедура ремонта.").setPositiveButton("Закрыть",null).show()}}
+ fun refresh(){results.removeAllViews();val q=search.text.toString().trim();val found=articles.filter{q.isEmpty()||(it.title+" "+it.keys+" "+it.body).contains(q,true)};if(found.isEmpty())results.addView(TextView(activity).apply{text="Статья пока отсутствует"});for(a in found.sortedBy{it.title})add(results,a.title){showArticle(a)}}
  search.addTextChangedListener(object:TextWatcher{override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){};override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){refresh()};override fun afterTextChanged(s:Editable?){}})
  add(panel,"Bentley — открыть PDF"){openBook(0)};add(panel,"Haynes — открыть PDF"){openBook(1)};add(panel,"Импорт / замена Bentley"){importBook(0)};add(panel,"Импорт / замена Haynes"){importBook(1)}
  refresh();val dialog=AlertDialog.Builder(activity).setTitle("Справочник M54B22 • 320i").setView(panel).setPositiveButton("Закрыть",null).create();dialog.show();dialog.window?.setLayout(-1,(activity.resources.displayMetrics.heightPixels*0.85).toInt())
