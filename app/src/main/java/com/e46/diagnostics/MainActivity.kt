@@ -100,6 +100,7 @@ class MainActivity : Activity() {
  button(errors,"Сброс ошибок двигателя"){pollingEnabled=false;AlertDialog.Builder(this).setTitle("Сброс OBD-II").setMessage("Заглушите мотор, оставьте зажигание включённым. Будут удалены ошибки, стоп-кадры и готовность экологических тестов.").setNegativeButton("Отмена",null).setPositiveButton("Сбросить"){_,_->pollingEnabled=false;task(true){requireReady();val rpm=pid("0C");check(rpm!=null && rpm.size>=2 && rpm[0]==0 && rpm[1]==0){"ЭБУ показывает работающий двигатель или не отвечает. Заглушите двигатель, оставьте зажигание включённым и повторите."};append("Отправляю OBD Mode 04");val response=cmd("04");check(Regex("(?m)^\\s*44(?:\\s|$|[0-9A-F]{2})").containsMatchIn(response.uppercase())){"ЭБУ не подтвердил сброс"};runOnUiThread{Toast.makeText(this,"ЭБУ подтвердил сброс",Toast.LENGTH_LONG).show()};decodeErrors(cmd("03"))}}.show()}
  blocks.addView(label("Модули BMW E46",22f));button(blocks,"Информация об ЭБУ и VIN"){task(true){requireReady();val result=ecuInfo();runOnUiThread{AlertDialog.Builder(this).setTitle("Информация об ЭБУ").setMessage(result).setPositiveButton("Закрыть",null).show()}}};blocks.addView(label("DME: связь проверяется через стандартный OBD-II; текущий протокол указан на главном экране после подключения.\nASC/ABS, SRS, IHKA, LCM и KOMBI: протокол и доступ пока не подтверждены. Обычный ELM327 может не поддерживать адресный обмен BMW.\n\nНиже только безопасная проверка возможностей адаптера. Это НЕ сканирование ошибок других блоков."));button(blocks,"Электронная проверка связи"){pollingEnabled=false;task(true){requireReady();append("=== Диагностический тест E46 (только чтение) ===");val lines=mutableListOf<String>();for(c in listOf("ATI","ATDP","ATDPN","ATKW","ATIGN","0100","0900","0902","090A")){val response=cmd(c).replace("\r"," ").replace("\n"," ").trim();lines.add(c+" → "+response.take(250))};lines.add("ABS/SRS/IHKA/LCM/KOMBI: НЕ ПРОВЕРЕНЫ. Для их адресного опроса нужен подтверждённый BMW-протокол и доступ к линии диагностики.");append(lines.joinToString("\n"));runOnUiThread{AlertDialog.Builder(this).setTitle("Результат электронного теста").setMessage(lines.joinToString("\n\n")).setPositiveButton("Закрыть",null).show()}}};
  button(blocks,"Проверить интерфейс K-Line"){task{check(socket!=null){"Подключите адаптер"};val responses=mutableListOf<String>();for(c in listOf("ATI","ATDP","ATDPN","ATKW","ATIGN")){responses.add(c+": "+cmd(c).replace("\r"," ").replace("\n"," "))};append("Проверка интерфейса завершена");runOnUiThread{AlertDialog.Builder(this).setTitle("Результат проверки K-Line").setMessage(responses.joinToString("\n")+"\n\nЭто сведения об адаптере, а не подтверждение связи с ABS/SRS.").setPositiveButton("ОК",null).show()}}}
+ button(settings,"ДЕМО: электронный механик"){showDemo()}
  button(settings,"Выбрать другой адаптер"){choose(false)}
  button(settings,"Отключиться"){ready=false;try{socket?.close()}catch(_:Exception){};socket=null;status.text="● Адаптер не подключён";protocolStatus.text="▦  —";status.setTextColor(0xffb3a18c.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear();count.text="Ошибки двигателя: не прочитаны"}
  button(settings,"Поделиться журналом"){startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,journal.toString())},"Журнал диагностики"))}
@@ -160,6 +161,26 @@ class MainActivity : Activity() {
   val result=if(a==null)"—" else when(p){"05","0F"->(a-40).toString()+" °C";"0D"->a.toString()+" км/ч";"0B"->a.toString()+" кПа";"10"->if(b!=null)String.format(java.util.Locale.US,"%.2f г/с",(a*256+b)/100.0) else "—";"14","18"->String.format(java.util.Locale.US,"%.3f В",a/200.0);"11"->String.format(java.util.Locale.US,"%.1f %%",a*100.0/255);else->String.format(java.util.Locale.US,"%+.1f %%",(a-128)*100.0/128)}
   runOnUiThread{cockpitView.metric(label,result);if(label in correctionTiles){val pct=if(a==null)null else (a-128)*100.0/128;}}
   if(ready && pollingEnabled && voltageTick++ % 9==0){val voltage=cmd("ATRV");runOnUiThread{cockpitView.metric("Напряжение",voltage)}}
+ }
+ private data class EngineSnapshot(val rpm:Int,val coolant:Int,val voltage:Double,val trim1:Double,val trim2:Double,val maf:Double)
+ private fun assessEngine(s:EngineSnapshot):String {
+  val findings=mutableListOf<String>()
+  if(s.rpm in 550..1000 && s.trim1>12 && s.trim2>12)findings.add("Оба банка обеднены: проверить герметичность впуска, КВКГ, ДМРВ и подачу топлива. Для различения причин сравнить коррекции при 2500 об/мин.")
+  else if(kotlin.math.abs(s.trim1-s.trim2)>10)findings.add("Разница коррекций банков: проверить локальные утечки, форсунки и кислородные датчики.")
+  if(s.rpm>500 && s.voltage<12.5)findings.add("Низкое напряжение при работающем моторе: проверить зарядку и измерить напряжение мультиметром.")
+  if(s.coolant>110)findings.add("Высокая температура: проверить систему охлаждения.")
+  if(s.coolant<80)findings.add("Двигатель недостаточно прогрет. Термостат оценивается только по кривой прогрева.")
+  if(s.rpm in 550..1000 && s.maf<1.5)findings.add("Низкий расход воздуха на холостом ходу: проверить достоверность показаний ДМРВ.")
+  return if(findings.isEmpty())"По этим параметрам явных отклонений не обнаружено. Это не подтверждает исправность двигателя." else findings.joinToString("\n\n")
+ }
+ private fun showDemo(){
+  val names=arrayOf("Исправный двигатель","Обеднение обоих банков","Низкая зарядка","Непрогретый двигатель","Низкий расход воздуха","Разница банков")
+  val samples=listOf(EngineSnapshot(700,94,14.1,2.0,3.0,3.5),EngineSnapshot(720,94,14.1,18.0,17.0,3.2),EngineSnapshot(700,94,11.9,2.0,3.0,3.5),EngineSnapshot(700,65,14.1,2.0,3.0,3.5),EngineSnapshot(700,94,14.1,5.0,6.0,0.9),EngineSnapshot(700,94,14.1,18.0,1.0,3.5))
+  AlertDialog.Builder(this).setTitle("ДЕМО — искусственные данные").setItems(names){_,i->
+   val s=samples[i]
+   val report="ДЕМО: не данные автомобиля\n\nОбороты: ${s.rpm}\nОЖ: ${s.coolant} °C\nНапряжение: ${s.voltage} В\nКоррекции: ${s.trim1}% / ${s.trim2}%\nДМРВ: ${s.maf} г/с\n\n"+assessEngine(s)
+   AlertDialog.Builder(this).setTitle("ДЕМО — "+names[i]).setMessage(report).setPositiveButton("Закрыть",null).show()
+  }.setNegativeButton("Отмена",null).show()
  }
  private fun readiness():String {
   val raw=cmd("0101");val hex=raw.uppercase().lines().map{it.replace(" ","").trim()}.firstOrNull{it.startsWith("4101") && it.length>=12 && it.matches(Regex("[0-9A-F]+"))} ?: return "Нет подтверждённого ответа PID 01"
