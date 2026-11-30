@@ -20,6 +20,13 @@ entries.extend([
  ['bleed','охлаждение — объём','https://www.e46zone.com/forum/topic/46042-water-pump-replacement-m54-engine/',[
  ['fsg_zps02af58de','Винт удаления воздуха'],['coolant_zpsd464c8ce','Слив охлаждающей жидкости']]]
 ])
+entries.extend([
+ ['disa','заслонка резонансного впуска','https://bmwrepairguide.com/bmw-e46-rough-idle-repair/',[['remove the electrical connector from the disa valve','Разъём DISA'],['remove the disa valve from the intake manifold','Снятие DISA']]],
+ ['idle','клапан холостого хода','https://bmwrepairguide.com/bmw-e46-rough-idle-repair/',[['remove the intake boot from the idle control valve','Патрубок клапана холостого хода'],['remove the idle control valve from the engine','Снятый клапан']]],
+ ['maf','расходомер воздуха','https://bmwrepairguide.com/bmw-e46-rough-idle-repair/',[['disconnect the mass air flow sensor','Разъём расходомера']]],
+ ['throttle','электронная заслонка','https://bmwrepairguide.com/bmw-e46-rough-idle-repair/',[['disconnect the throttle body electrical connector','Разъём дроссельной заслонки'],['remove the lower throttle body mounting bolt','Крепление дроссельной заслонки']]],
+ ['airbox','воздушный фильтр','https://bmwrepairguide.com/bmw-e46-rough-idle-repair/',[['remove the intake muffler (air box) mounting bolts','Крепление корпуса воздушного фильтра'],['remove the intake muffler (air box) from the engine compartment','Снятие корпуса воздушного фильтра']]]
+])
 for key,topics,url,picks in entries:
     try:
         p=Parser(); p.feed(get(url,url).decode('utf-8',errors='replace'))
