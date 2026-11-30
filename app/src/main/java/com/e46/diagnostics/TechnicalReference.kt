@@ -155,7 +155,7 @@ class TechnicalReference(private val activity:Activity) {
  val dir=java.io.File(activity.cacheDir,"reference_photos").apply{mkdirs()}
  val file=java.io.File(dir,key+".img")
  if(file.exists())android.graphics.BitmapFactory.decodeFile(file.path)?.let{return it}
- val url=if(g.keyword.startsWith("CHARM:")) charmImage(g) else {
+ val url=if(g.keyword=="DIRECT") g.url else if(g.keyword.startsWith("CHARM:")) charmImage(g) else {
  val html=String(downloadBytes(g.url,2000000),Charsets.ISO_8859_1)
  val tags=Regex("<img\\b[^>]*>",RegexOption.IGNORE_CASE).findAll(html)
  fun attr(tag:String,name:String):String?=Regex("\\b"+name+"\\s*=\\s*[\"']([^\"']+)[\"']",RegexOption.IGNORE_CASE).find(tag)?.groupValues?.get(1)
@@ -179,7 +179,8 @@ class TechnicalReference(private val activity:Activity) {
  val status=label("Загрузка фотографии…",14f);panel.addView(status)
  val photo=ImageView(activity).apply{adjustViewBounds=true};panel.addView(photo)
  val caption=label(g.caption,13f,0xffaaaaaa.toInt());caption.visibility=android.view.View.GONE;panel.addView(caption)
- fun load(){status.text="Загрузка фотографии…";Thread{try{val b=onlineBitmap(g);activity.runOnUiThread{photo.setImageBitmap(b);caption.visibility=android.view.View.VISIBLE;status.visibility=android.view.View.GONE;photo.setOnClickListener{val zoom=ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true};AlertDialog.Builder(activity).setView(zoom).setPositiveButton("Закрыть",null).show()}}}catch(e:Exception){activity.runOnUiThread{status.visibility=android.view.View.GONE;android.util.Log.w("ReferencePhoto",g.keyword,e)}}}.start()}
+ fun load(){status.visibility=android.view.View.VISIBLE;status.isEnabled=false;status.text="Загрузка фотографии…";Thread{try{val b=onlineBitmap(g);activity.runOnUiThread{photo.setImageBitmap(b);caption.visibility=android.view.View.VISIBLE;status.visibility=android.view.View.GONE;photo.setOnClickListener{val zoom=ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true};AlertDialog.Builder(activity).setView(zoom).setPositiveButton("Закрыть",null).show()}}}catch(e:Exception){activity.runOnUiThread{status.visibility=android.view.View.VISIBLE;status.text="Не удалось загрузить: "+g.caption+"\n"+(e.localizedMessage?:e.javaClass.simpleName)+"\nНажмите для повтора";status.isEnabled=true;android.util.Log.w("ReferencePhoto",g.keyword,e)}}}.start()}
+ status.setOnClickListener{load()}
  load()
  };return true
  }
