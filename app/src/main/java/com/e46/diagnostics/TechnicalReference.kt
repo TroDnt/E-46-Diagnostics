@@ -100,11 +100,55 @@ class TechnicalReference(private val activity:Activity) {
  private fun label(value:String,size:Float=17f,color:Int=0xfff2f2f2.toInt())=TextView(activity).apply{text=value;textSize=size;setTextColor(color);setPadding(16,12,16,12);setLineSpacing(4f,1.12f)}
  private fun tile(value:String,action:()->Unit)=TextView(activity).apply{text=value;textSize=17f;setTextColor(amber);setPadding(20,24,20,24);setBackgroundColor(0xff242424.toInt());setOnClickListener{action()}}
  private fun link(parent:LinearLayout,title:String,url:String){parent.addView(tile(title){try{activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}catch(e:Exception){Toast.makeText(activity,"Не удалось открыть ссылку",Toast.LENGTH_SHORT).show()}})}
+ private data class Photo(val page:Int,val top:Float,val bottom:Float,val caption:String)
+ private fun photos(a:Article):List<Photo>{
+ val t=a.title.lowercase()
+ return when{
+ t.contains("предохранители салона")->listOf(Photo(978,103f,262f,"Блок над бардачком. Стрелки — поворотные фиксаторы; B — съёмник."))
+ t.contains("блоки питания")->listOf(Photo(976,233f,427f,"Подкапотный E-box: фиксаторы блока предохранителей."),Photo(976,446f,636f,"Кассета предохранителей E-box."))
+ t.contains("редуктора")->listOf(Photo(72,64f,205f,"Стрелка — заливная пробка заднего редуктора."))
+ t.contains("механической коробки")->listOf(Photo(77,458f,650f,"Стрелка — заливная пробка МКПП."))
+ t.contains("воздушный фильтр")->listOf(Photo(56,504f,645f,"Фиксаторы расходомера и корпуса воздушного фильтра."))
+ t.contains("жидкость гур")->listOf(Photo(61,3f,186f,"Щуп бачка ГУР: MIN и MAX."))
+ t.contains("свечи зажигания")->listOf(Photo(61,468f,657f,"Корпус микрофильтра перед доступом к катушкам."))
+ else->emptyList()
+ }
+ }
+ private fun croppedPhoto(p:Photo):android.graphics.Bitmap?{
+ val uri=prefs.getString("book0",null)?:return null
+ return try{
+ val fd=activity.contentResolver.openFileDescriptor(Uri.parse(uri),"r")?:return null
+ android.graphics.pdf.PdfRenderer(fd).use{r->
+ if(r.pageCount!=1258)return null
+ r.openPage(p.page-1).use{page->
+ val scale=3f
+ val b=android.graphics.Bitmap.createBitmap(732,((p.bottom-p.top)*scale).toInt(),android.graphics.Bitmap.Config.ARGB_8888)
+ b.eraseColor(android.graphics.Color.WHITE)
+ val m=android.graphics.Matrix();m.setScale(scale,scale);m.postTranslate(-50f*scale,-p.top*scale)
+ page.render(b,null,m,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);b
+ }
+ }
+ }catch(e:Exception){null}
+ }
+ private fun addPhotos(panel:LinearLayout,a:Article){
+ val list=photos(a);if(list.isEmpty())return
+ panel.addView(label("Фотографии из Bentley",20f,amber))
+ for(p in list){
+ val b=croppedPhoto(p)
+ if(b==null){panel.addView(tile("Подключить оригинальный Bentley (1258 страниц)"){importBook(0)});break}
+ panel.addView(ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true;setOnClickListener{
+ val image=ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true}
+ AlertDialog.Builder(activity).setView(image).setPositiveButton("Закрыть",null).show()
+ }})
+ panel.addView(label(p.caption+" • Bentley, PDF "+p.page,14f))
+ }
+ }
  private fun showArticle(a:Article){
  val panel=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(dark);setPadding(12,12,12,12)}
  panel.addView(label(a.title,23f,amber))
  val body=a.body
  panel.addView(label(body))
+ addPhotos(panel,a)
  if(a.title.contains("предохранители салона")){
  panel.addView(label("Карта блока • над бардачком",20f,amber))
  panel.addView(label("Сверяйте номера с оригинальной карточкой блока.",14f))
