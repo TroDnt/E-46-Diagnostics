@@ -173,7 +173,18 @@ class TechnicalReference(private val activity:Activity) {
  return b
  }
  private fun addOnlinePhotos(panel:LinearLayout,a:Article):Boolean{
- val guides=remoteGuides(a)+charmGuides(a);if(guides.isEmpty())return false
+ val guides=remoteGuides(a)
+ val bundled=try{activity.assets.list("reference_photos")?.filter{it.startsWith("oil_") }?:emptyList()}catch(e:Exception){emptyList<String>()}
+ if((a.title.contains("обслуживание — масло",true)||a.title.contains("масло и масляный",true))&&bundled.isNotEmpty()){
+ section(panel,"Фотографии • замена масла")
+ for(name in bundled.sorted()){
+ val bitmap=activity.assets.open("reference_photos/"+name).use{android.graphics.BitmapFactory.decodeStream(it)}?:continue
+ panel.addView(ImageView(activity).apply{adjustViewBounds=true;setImageBitmap(bitmap)})
+ panel.addView(label(if(name.contains("remove"))"Снятие фильтра" else "Масляный фильтр",13f,0xffaaaaaa.toInt()))
+ }
+ return true
+ }
+ if(guides.isEmpty()){panel.addView(label("Проверенные фотографии пока не добавлены.",13f,0xffaaaaaa.toInt()));return false}
  panel.addView(label("Фотографии",20f,amber))
  for(g in guides){
  val status=label("Загрузка фотографии…",14f);panel.addView(status)
