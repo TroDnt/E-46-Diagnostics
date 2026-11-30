@@ -10,6 +10,12 @@ import android.net.Uri
 class TechnicalReference(private val activity:Activity) {
  private data class Article(val title:String,val keys:String,val body:String)
  private val articles=listOf(
+ Article("ТО • Воздушный фильтр","воздушный фильтр 13721730449","Где находится: чёрный короб рядом с расходомером под капотом.\n\nЧто купить: BMW 13721730449 (сверить VIN).\n\nЗамена: заглушить мотор, освободить воздуховод и фиксаторы крышки. При необходимости отсоединить разъём расходомера при выключенном зажигании. Поднять крышку, вынуть фильтр, очистить короб от мусора, установить новый элемент без перекоса уплотнения. Собрать и проверить соединения."),
+ Article("ТО • Салонный фильтр","салонный микрофильтр печка 64319257504","Где находится: под капотом у основания лобового стекла.\n\nЧто купить: BMW 64319257504 (сверить VIN).\n\nЗамена: повернуть три фиксатора крышки, снять крышку, вынуть элемент, удалить листья. Установить новый фильтр по маркировке направления потока и закрыть крышку."),
+ Article("ТО • Топливный фильтр","бензин топливный фильтр регулятор","Где находится: снизу автомобиля под защитой в районе водительского сиденья.\n\nВажно: в 2001 году менялось исполнение фильтра (граница май/июнь по каталогу MANN). Подбирать строго по VIN.\n\nРаботать на подъёмнике или надёжных опорах, без огня и искр. Сбросить давление топлива по сервисной процедуре, отключить АКБ. Снять защиту, отметить соединения, заменить фильтр и подходящие хомуты. Проверить направление потока и отсутствие утечек до установки защиты."),
+ Article("ТО • Масло и масляный фильтр","замена масла 6.5 11427512300","Объём с фильтром — 6,5 л. Фильтр BMW 11427512300 (сверить VIN). Масло с допуском BMW Longlife-01.\n\nИнструмент: обычно головки 17 и 36 мм. Слить масло в ёмкость, заменить уплотнение пробки и картридж с уплотнительными кольцами. Для штатной крышки фильтра и пробки M12 — 25 Н·м; проверить исполнение. Заправить постепенно, проверить уровень щупом и герметичность."),
+ Article("ТО • Свечи зажигания","свечи катушки 12120037607","Количество: 6. Каталожный номер BMW 12120037607 (сверить VIN и актуальную замену).\n\nНа холодном двигателе снять декоративную крышку, отключить разъёмы катушек при выключенном зажигании. Достать катушки, очистить свечные колодцы и заменить свечи. Наживлять вручную, затягивать по инструкции производителя конкретной свечи. Проверить работу двигателя."),
+
  Article("16. Электрика — ближний и дальний свет","H7 лампочка фара галоген","H7, 12 В, 55 Вт на каждую лампу ближнего и дальнего света. Цоколь PX26d. Источники: HELLA каталог E46; Philips Classic Car Lighting 2001 320i. Не касаться стекла пальцами.\n\nПрактическая проверка\nЕсли обе фары не работают, проверить питание и блок света, прежде чем покупать лампы."),
  Article("17. Электрика — габариты","W5W T10 лампочка габарит","Передние габариты W5W, 12 В, 5 Вт, бесцокольная клиновая лампа. Источник: HELLA E46.\n\nПрактическая проверка\nПри замене проверить патрон на окисление и следы перегрева."),
  Article("18. Электрика — противотуманки","HB4 H11 ПТФ лампа","До 09/2001 стандартный бампер: HB4 (9006), 12 В, 51 Вт по HELLA. С 09/2001: H11, 12 В, 55 Вт. M-пакет и заменённые фары могут отличаться. Проверить маркировку старой лампы. Источник: HELLA, каталог E46 Sedan.\n\nПрактическая проверка\nСначала сверить маркировку корпуса ПТФ: бамперы могли быть заменены."),
@@ -90,19 +96,17 @@ class TechnicalReference(private val activity:Activity) {
  private fun showArticle(a:Article){
  val panel=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(dark);setPadding(12,12,12,12)}
  panel.addView(label(a.title,23f,amber))
- val body=a.body.replace("; ",";\n")
+ val body=a.body
  panel.addView(label(body))
  if(a.title.contains("предохранители салона")){
  panel.addView(label("Карта блока • над бардачком",20f,amber))
- for(group in listOf(1..15,16..34,38..52,53..71)){
- val row=LinearLayout(activity);for(n in group){row.addView(label(n.toString(),12f,amber).apply{setPadding(5,8,5,8)})};val h=HorizontalScrollView(activity);h.addView(row);panel.addView(h)
- }
- panel.addView(label("Условные ряды номеров; расположение и номиналы сверяйте с фото и штатной карточкой.",14f))
+ panel.addView(label("Сверяйте номера с оригинальной карточкой блока.",14f))
  link(panel,"Фото реального блока и схема →","https://fuseandrelay.com/bmw/e46.html")
  link(panel,"Таблица и фотографии →","https://www.bmwman.ru/en/3er/E46/electrics/device/specifikacii-bortovogo-elektrooborudovaniya")
  }
  if(a.title.contains("блоки питания"))link(panel,"Фото подкапотного блока и реле →","https://fuseandrelay.com/bmw/e46.html")
- if(!a.title.contains("Электрика"))link(panel,"Учебное руководство BMW M54 / MS43 →","https://bmwtuning.co/wp-content/uploads/2023/08/BMW-M54-Training-Doc.pdf")
+ if(a.title.startsWith("ТО")){ link(panel,"Видео: полное ТО именно M54B22 →","https://www.youtube.com/watch?v=fThA_bDjSt8");link(panel,"Каталог деталей BMW 320i 05/2001 →","https://www.realoem.com/bmw/enUS/showparts?diagId=02_0057&id=EN12-EUR-05_2001_E46_BMW_320i");if(a.title.contains("Воздушный"))link(panel,"Пошаговая инструкция с фотографиями →","https://club.autodoc.co.uk/pdf-manuals/club/e-46/saloon/engine-air-filter/pdf/EN-how-to-change-air-filter-on-bmw-e46-replacement-guide.pdf") }
+ if(!a.title.contains("Электрика")&&!a.title.startsWith("ТО"))link(panel,"Учебное руководство BMW M54 / MS43 →","https://bmwtuning.co/wp-content/uploads/2023/08/BMW-M54-Training-Doc.pdf")
  panel.addView(label("Справочная информация. Проверяйте исполнение и дату производства.",14f,0xffbbbbbb.toInt()))
  val scroll=ScrollView(activity);scroll.addView(panel)
  val dialog=AlertDialog.Builder(activity).setView(scroll).setPositiveButton("Назад",null).create();dialog.show();dialog.window?.setBackgroundDrawableResource(android.R.color.black);dialog.getButton(-1).setTextColor(amber);dialog.window?.setLayout(-1,-1)
@@ -112,12 +116,12 @@ class TechnicalReference(private val activity:Activity) {
  panel.addView(label("BMW 320i • M54B22",24f,amber))
  panel.addView(label("2001 • седан • МКПП • справочник",14f))
  val search=EditText(activity).apply{hint="Поиск по названию или коду";setTextColor(android.graphics.Color.WHITE);setHintTextColor(0xffaaaaaa.toInt());setText(query)};panel.addView(search)
- val categories= listOf("Все","Двигатель","Электрика","Ошибки","PDF")
+ val categories= listOf("Все","ТО","Двигатель","Электрика","Ошибки","PDF")
  var selected="Все"
  val bar=LinearLayout(activity);val hs=HorizontalScrollView(activity);hs.addView(bar);panel.addView(hs)
  val results=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL};val scroll=ScrollView(activity);scroll.addView(results);panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
  fun refresh(){results.removeAllViews();val q=search.text.toString().trim();if(selected=="PDF"){for(i in 0..1){val name=if(i==0)"Bentley" else "Haynes";results.addView(tile("Открыть "+name){openBook(i)});results.addView(tile("Импорт "+name){importBook(i)})};return}
- val found=articles.filter{a->val cat=if(a.title.contains("Электрика"))"Электрика" else if(a.title.first().isDigit())"Двигатель" else "Ошибки";(selected=="Все"||selected==cat)&&(q.isEmpty()||(a.title+" "+a.keys+" "+a.body).contains(q,true))}
+ val found=articles.filter{a->val cat=if(a.title.startsWith("ТО"))"ТО" else if(a.title.contains("Электрика"))"Электрика" else if(a.title.first().isDigit())"Двигатель" else "Ошибки";(selected=="Все"||selected==cat)&&(q.isEmpty()||(a.title+" "+a.keys+" "+a.body).contains(q,true))}
  for(a in found.sortedBy{it.title}){results.addView(tile(a.title){showArticle(a)});results.addView(android.view.View(activity).apply{setBackgroundColor(dark)},LinearLayout.LayoutParams(-1,5))}
  if(found.isEmpty())results.addView(label("Ничего не найдено"))
  }
