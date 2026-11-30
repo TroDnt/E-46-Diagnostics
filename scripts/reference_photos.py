@@ -42,5 +42,23 @@ for key,topics,url,picks in entries:
                     manifest.append([topics,name,caption,url]); print('Verified',name,src); break
                 except Exception as e: print('Image error',e)
     except Exception as e: print('Page error',url,e)
+# Exact 320i M54 alternator service page; accept only decoded service images.
+url='https://charm.li/BMW/2002/320i%20%28E46%29%20%28CANADA%29%20L6-2.2L%20M54/Repair%20and%20Diagnosis/Starting%20and%20Charging/Charging%20System/Alternator/Service%20and%20Repair/'
+try:
+    p=Parser(); p.feed(get(url,url).decode('utf-8',errors='replace'))
+    count=0
+    for a in p.images:
+        src=urllib.parse.urljoin(url,a.get('data-src') or a.get('src',''))
+        if not src.startswith('https://charm.li/') or any(x in src.lower() for x in ('logo','icon','bullet','arrow')): continue
+        try:
+            im=Image.open(io.BytesIO(get(src,url))).convert('RGB')
+            if min(im.size)<240: continue
+            im.thumbnail((1400,1400))
+            name=f'alternator_{count}.jpg'; im.save(out/name,quality=88)
+            manifest.append(['зарядка',name,'Генератор M54 — сервисная иллюстрация',url])
+            count+=1
+            if count>=3: break
+        except Exception as e: print('Alternator image error',e)
+except Exception as e: print('Alternator source error',e)
 (out/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False),encoding='utf-8')
 print('Verified photographs:',len(manifest))
