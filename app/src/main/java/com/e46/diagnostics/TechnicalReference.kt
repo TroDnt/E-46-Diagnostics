@@ -134,7 +134,56 @@ class TechnicalReference(private val activity:Activity) {
  }
  }catch(e:Exception){null}
  }
+ private data class RemoteGuide(val url:String,val keyword:String,val caption:String)
+ private fun remoteGuides(a:Article):List<RemoteGuide>{
+ val t=a.title.lowercase()
+ return when{
+ t.contains("редуктора")->listOf(RemoteGuide("https://impee.co.uk/bmw_differential_oil.htm","Differential Drain Fill Plugs","Сливная и заливная пробки редуктора"))
+ t.contains("масло и масляный")||t.contains("обслуживание — масло")->listOf(RemoteGuide("https://www.impee.co.uk/bmw_oil_service.htm","Oil Filter Remove","Снятие масляного фильтра"),RemoteGuide("https://www.impee.co.uk/bmw_oil_service.htm","Oil Filter Old","Старый фильтр"))
+ else->emptyList()
+ }
+ }
+ private fun downloadBytes(url:String,limit:Int):ByteArray{
+ val conn=java.net.URL(url).openConnection() as java.net.HttpURLConnection
+ conn.connectTimeout=12000;conn.readTimeout=15000
+ conn.setRequestProperty("User-Agent","Mozilla/5.0")
+ try{ return conn.inputStream.use{input->val out=java.io.ByteArrayOutputStream();val buf=ByteArray(8192);var n:Int;while(input.read(buf).also{n=it}!=-1){if(out.size()+n>limit)throw java.io.IOException("File too large");out.write(buf,0,n)};out.toByteArray()} }finally{conn.disconnect()}
+ }
+ private fun onlineBitmap(g:RemoteGuide):android.graphics.Bitmap{
+ val key=java.security.MessageDigest.getInstance("SHA-256").digest((g.url+g.keyword).toByteArray()).joinToString(""){"%02x".format(it.toInt() and 255)}
+ val dir=java.io.File(activity.cacheDir,"reference_photos").apply{mkdirs()}
+ val file=java.io.File(dir,key+".img")
+ if(file.exists())android.graphics.BitmapFactory.decodeFile(file.path)?.let{return it}
+ val html=String(downloadBytes(g.url,2000000),Charsets.ISO_8859_1)
+ val tags=Regex("<img\\b[^>]*>",RegexOption.IGNORE_CASE).findAll(html)
+ fun attr(tag:String,name:String):String?=Regex("\\b"+name+"\\s*=\\s*[\"']([^\"']+)[\"']",RegexOption.IGNORE_CASE).find(tag)?.groupValues?.get(1)
+ val tag=tags.firstOrNull{(attr(it.value,"alt")?:"").contains(g.keyword,true)}?.value?:throw java.io.IOException("Photo not found")
+ val src=attr(tag,"src")?:throw java.io.IOException("No image URL")
+ val url=java.net.URL(java.net.URL(g.url),src.replace("&amp;","&")).toString()
+ if(!url.startsWith("https://"))throw java.io.IOException("HTTPS required")
+ val bytes=downloadBytes(url,6000000)
+ val opts=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true}
+ android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
+ var sample=1;while(opts.outWidth/sample>1600||opts.outHeight/sample>1600)sample*=2
+ val b=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size,android.graphics.BitmapFactory.Options().apply{inSampleSize=sample})?:throw java.io.IOException("Invalid image")
+ file.outputStream().use{b.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,it)}
+ return b
+ }
+ private fun addOnlinePhotos(panel:LinearLayout,a:Article):Boolean{
+ val guides=remoteGuides(a);if(guides.isEmpty())return false
+ panel.addView(label("Фотографии",20f,amber))
+ for(g in guides){
+ val status=label("Загрузка фотографии…",14f);panel.addView(status)
+ val photo=ImageView(activity).apply{adjustViewBounds=true};panel.addView(photo)
+ panel.addView(label(g.caption+" • Impee",14f))
+ link(panel,"Источник фотографии",g.url)
+ fun load(){status.text="Загрузка фотографии…";Thread{try{val b=onlineBitmap(g);activity.runOnUiThread{photo.setImageBitmap(b);status.visibility=android.view.View.GONE;photo.setOnClickListener{val zoom=ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true};AlertDialog.Builder(activity).setView(zoom).setPositiveButton("Закрыть",null).show()}}}catch(e:Exception){activity.runOnUiThread{status.text="Фото недоступно. Нажмите для повторной загрузки.";status.setOnClickListener{load()}}}}.start()}
+ load()
+ };return true
+ }
  private fun addPhotos(panel:LinearLayout,a:Article){
+ if(addOnlinePhotos(panel,a))return
+
  val list=photos(a);if(list.isEmpty())return
  panel.addView(label("Фотографии из Bentley",20f,amber))
  for(p in list){
