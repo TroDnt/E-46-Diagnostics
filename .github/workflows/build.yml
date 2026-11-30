@@ -51,6 +51,25 @@ jobs:
                       except Exception as e: print('Photo failed:',e)
           try: Parser().feed(get(url).decode('latin-1'))
           except Exception as e: print('Source failed:',e)
+          if not pathlib.Path('app/src/main/assets/reference_photos/oil_remove.jpg').exists():
+              url='https://bimmerintel.com/guides/oil-change/'
+              class Backup(html.parser.HTMLParser):
+                  def handle_starttag(self,tag,attrs):
+                      if tag!='img': return
+                      a=dict(attrs)
+                      if 'crack the filter cap' not in a.get('alt','').lower(): return
+                      try:
+                          src=urllib.parse.urljoin(url,a.get('data-src') or a['src'])
+                          im=Image.open(io.BytesIO(get(src))).convert('RGB')
+                          im.thumbnail((1600,1600))
+                          out=pathlib.Path('app/src/main/assets/reference_photos')
+                          out.mkdir(parents=True,exist_ok=True)
+                          im.save(out/'oil_remove.jpg',quality=88)
+                          print('Verified fallback',src,im.size)
+                      except Exception as e: print('Fallback image failed:',e)
+              try: Backup().feed(get(url).decode('utf-8',errors='replace'))
+              except Exception as e: print('Fallback source failed:',e)
+          assert list(pathlib.Path('app/src/main/assets/reference_photos').glob('oil_*.jpg')), 'No verified oil photographs; refusing empty APK'
           PY
       - run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
