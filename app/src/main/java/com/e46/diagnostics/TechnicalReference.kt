@@ -56,84 +56,11 @@ class TechnicalReference(private val activity:Activity) {
  Article("Богатая смесь","P0172 P0175 форсунки","Проверьте давление топлива, герметичность форсунок и правдоподобность показаний датчиков.\n\nПрактическая проверка\nОтрицательные коррекции обоих банков могут указывать на общую причину; одного банка — на локальную."),
  Article("Вентиляция топливного бака","P0442 P0455 EVAP","Проверьте крышку бака, уплотнения, трубопроводы и клапан продувки. Не используйте открытый огонь.\n\nПрактическая проверка\nЕвропейская версия может не иметь американского DMTL. Не заказывать насос диагностики утечек без проверки комплектации.")
  )
- private val prefs=activity.getSharedPreferences("reference",0)
- fun importBook(slot:Int){activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="application/pdf";addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)},70+slot)}
- fun accept(request:Int,data:Intent?){val uri=data?.data ?: return;try{activity.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);prefs.edit().putString("book"+(request-70),uri.toString()).apply();Toast.makeText(activity,"Справочник подключён",Toast.LENGTH_SHORT).show()}catch(e:Exception){Toast.makeText(activity,"Не удалось сохранить доступ к PDF",Toast.LENGTH_LONG).show()}}
- private fun openBook(slot:Int){val value=prefs.getString("book"+slot,null);if(value==null){importBook(slot);return};try{activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(value),"application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){Toast.makeText(activity,"Нужна программа для чтения PDF или повторный импорт",Toast.LENGTH_LONG).show()}}
- private data class Illustration(val slot:Int,val page:Int,val caption:String)
- private fun illustrations(a:Article):List<Illustration> = emptyList()
- private fun renderPage(item:Illustration):android.graphics.Bitmap? {
- val uri=prefs.getString("book"+item.slot,null) ?: return null
- return try {
- val fd=activity.contentResolver.openFileDescriptor(Uri.parse(uri),"r") ?: return null
- android.graphics.pdf.PdfRenderer(fd).use { renderer ->
- if(item.page>renderer.pageCount)return null
- renderer.openPage(item.page-1).use { page ->
- val width=1400;val height=(width.toDouble()*page.height/page.width).toInt().coerceAtLeast(1)
- val bitmap=android.graphics.Bitmap.createBitmap(width,height,android.graphics.Bitmap.Config.ARGB_8888)
- bitmap.eraseColor(android.graphics.Color.WHITE)
- page.render(bitmap,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
- bitmap
- }
- }
- }catch(e:Exception){null}
- }
- private fun electricalDrawing(a:Article):android.graphics.Bitmap? {
- val title=a.title
- val type=when {title.contains("ближний")->"H7";title.contains("габариты")->"W5W";title.contains("противотуманки")->"HB4 / H11";title.contains("поворота")->"P21W / PY21W";title.contains("предохранители салона")->"FUSE";else->return null}
- val b=android.graphics.Bitmap.createBitmap(900,340,android.graphics.Bitmap.Config.ARGB_8888)
- val c=android.graphics.Canvas(b);c.drawColor(android.graphics.Color.rgb(25,25,25))
- val p=android.graphics.Paint(3);p.color=android.graphics.Color.WHITE;p.textSize=28f
- c.drawText("Условный рисунок • "+type,24f,38f,p)
- if(type=="FUSE"){
- val amps=listOf("5","7.5","10","15","20","25","30","40")
- val colors=listOf(0xffc4a477,0xff835437,0xffd83737,0xff337bd0,0xffefd23b,0xffdddddd,0xff319854,0xffec912d)
- for(j in amps.indices){val x=25f+j*108f;p.color=0xffaaaaaa.toInt();c.drawRect(x+15,175f,x+31,255f,p);c.drawRect(x+57,175f,x+73,255f,p);p.color=colors[j].toInt();c.drawRoundRect(x,90f,x+88,187f,9f,9f,p);p.color=android.graphics.Color.BLACK;c.drawText(amps[j],x+12,145f,p)}
- }else{
- p.color=0xffb8d9e6.toInt();c.drawRoundRect(375f,65f,525f,205f,55f,55f,p)
- p.color=0xffa9a9a9.toInt();if(type=="W5W"){c.drawRect(410f,195f,490f,275f,p)}else{c.drawRect(340f,195f,560f,220f,p);c.drawRect(385f,220f,515f,275f,p)}
- p.color=0xffdedede.toInt();p.textSize=22f;c.drawText("Схема, не фотография; форму и цоколь сверять с оригиналом",25f,320f,p)
- };return b
- }
  private val amber=0xffffb54c.toInt()
  private val dark=0xff111111.toInt()
  private fun label(value:String,size:Float=17f,color:Int=0xfff2f2f2.toInt())=TextView(activity).apply{text=value;textSize=size;setTextColor(color);setPadding(16,12,16,12);setLineSpacing(4f,1.12f)}
  private fun tile(value:String,action:()->Unit)=TextView(activity).apply{text=value;textSize=17f;setTextColor(amber);setPadding(20,24,20,24);setBackgroundColor(0xff242424.toInt());setOnClickListener{action()}}
  private fun link(parent:LinearLayout,title:String,url:String){parent.addView(tile(title){try{activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}catch(e:Exception){Toast.makeText(activity,"Не удалось открыть ссылку",Toast.LENGTH_SHORT).show()}})}
- private data class Photo(val page:Int,val top:Float,val bottom:Float,val caption:String)
- private fun photos(a:Article):List<Photo>{
- val t=a.title.lowercase()
- return when{
- t.contains("предохранители салона")->listOf(Photo(978,103f,262f,"Блок над бардачком. Стрелки — поворотные фиксаторы; B — съёмник."))
- t.contains("блоки питания")->listOf(Photo(976,233f,427f,"Подкапотный E-box: фиксаторы блока предохранителей."),Photo(976,446f,636f,"Кассета предохранителей E-box."))
- t.contains("редуктора")->listOf(Photo(72,64f,205f,"Стрелка — заливная пробка заднего редуктора."))
- t.contains("механической коробки")->listOf(Photo(77,458f,650f,"Стрелка — заливная пробка МКПП."))
- t.contains("воздушный фильтр")->listOf(Photo(56,504f,645f,"Фиксаторы расходомера и корпуса воздушного фильтра."))
- t.contains("жидкость гур")->listOf(Photo(61,3f,186f,"Щуп бачка ГУР: MIN и MAX."))
- t.contains("свечи зажигания")->listOf(Photo(62,202f,344f,"Крепления и масса катушек."),Photo(62,358f,502f,"Снятие катушек."))
- t.contains("салонный фильтр")->listOf(Photo(63,342f,486f,"Фиксаторы крышки микрофильтра."),Photo(63,501f,661f,"Извлечение фильтра."))
- t.contains("топливный фильтр")->listOf(Photo(73,86f,247f,"Расположение фильтра под днищем. На фото исполнение M52TU, не M54."))
- t.contains("масло и масляный фильтр")->listOf(Photo(53,315f,455f,"Крышка корпуса масляного фильтра, головка 36 мм."),Photo(54,338f,536f,"Схема картриджа и уплотнений."))
- t.contains("обслуживание — масло")->listOf(Photo(52,244f,380f,"Щуп уровня масла."),Photo(52,471f,610f,"Маслозаливная горловина."))
- else->emptyList()
- }
- }
- private fun croppedPhoto(p:Photo):android.graphics.Bitmap?{
- val uri=prefs.getString("book0",null)?:return null
- return try{
- val fd=activity.contentResolver.openFileDescriptor(Uri.parse(uri),"r")?:return null
- android.graphics.pdf.PdfRenderer(fd).use{r->
- if(r.pageCount!=1258)return null
- r.openPage(p.page-1).use{page->
- val scale=3f
- val b=android.graphics.Bitmap.createBitmap(732,((p.bottom-p.top)*scale).toInt(),android.graphics.Bitmap.Config.ARGB_8888)
- b.eraseColor(android.graphics.Color.WHITE)
- val m=android.graphics.Matrix();m.setScale(scale,scale);m.postTranslate(-50f*scale,-p.top*scale)
- page.render(b,null,m,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);b
- }
- }
- }catch(e:Exception){null}
- }
  private data class RemoteGuide(val url:String,val keyword:String,val caption:String)
  private fun remoteGuides(a:Article):List<RemoteGuide>{
  val t=a.title.lowercase()
@@ -181,21 +108,7 @@ class TechnicalReference(private val activity:Activity) {
  load()
  };return true
  }
- private fun addPhotos(panel:LinearLayout,a:Article){
- if(addOnlinePhotos(panel,a))return
-
- val list=photos(a);if(list.isEmpty())return
- panel.addView(label("Фотографии из Bentley",20f,amber))
- for(p in list){
- val b=croppedPhoto(p)
- if(b==null){panel.addView(tile("Подключить оригинальный Bentley (1258 страниц)"){importBook(0)});break}
- panel.addView(ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true;setOnClickListener{
- val image=ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true}
- AlertDialog.Builder(activity).setView(image).setPositiveButton("Закрыть",null).show()
- }})
- panel.addView(label(p.caption+" • Bentley, PDF "+p.page,14f))
- }
- }
+ private fun addPhotos(panel:LinearLayout,a:Article){addOnlinePhotos(panel,a)}
  private fun showArticle(a:Article){
  val panel=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(dark);setPadding(12,12,12,12)}
  panel.addView(label(a.title,23f,amber))
@@ -211,9 +124,9 @@ class TechnicalReference(private val activity:Activity) {
  if(a.title.contains("блоки питания"))link(panel,"Фото подкапотного блока и реле →","https://fuseandrelay.com/bmw/e46.html")
  if(a.title.contains("редуктора"))link(panel,"Каталог редуктора и схема деталей","https://bmwfans.info/parts-catalog/E46-Sedan/Europe/320i-M54/jun2001/browse/rear_axle/differential_drive_output")
  if(a.title.contains("механической коробки"))link(panel,"Каталог Getrag и схема деталей","https://bmwfans.info/parts-catalog/E46-Sedan/Europe/320i-M54/jun2001/browse/manual_transmission/manual_transmission_s5d_g/")
- if(a.title.contains("Заправочные"))link(panel,"Руководство BMW: объёмы","https://bimmertips.com/wp-content/uploads/BMWOwnersManuals/BMW-E46-Pre-LCI-320i-325i-325xi-330i-330xi-sedan-owners-manual.pdf")
- if(a.title.startsWith("ТО")){ link(panel,"Видео: полное ТО именно M54B22 →","https://www.youtube.com/watch?v=fThA_bDjSt8");link(panel,"Каталог деталей BMW 320i 05/2001 →","https://www.realoem.com/bmw/enUS/showparts?diagId=02_0057&id=EN12-EUR-05_2001_E46_BMW_320i");if(a.title.contains("Воздушный"))link(panel,"Пошаговая инструкция с фотографиями →","https://club.autodoc.co.uk/pdf-manuals/club/e-46/saloon/engine-air-filter/pdf/EN-how-to-change-air-filter-on-bmw-e46-replacement-guide.pdf") }
- if(!a.title.contains("Электрика")&&!a.title.startsWith("ТО"))link(panel,"Учебное руководство BMW M54 / MS43 →","https://bmwtuning.co/wp-content/uploads/2023/08/BMW-M54-Training-Doc.pdf")
+
+ if(a.title.startsWith("ТО")){ link(panel,"Видео: полное ТО именно M54B22 →","https://www.youtube.com/watch?v=fThA_bDjSt8");link(panel,"Каталог деталей BMW 320i 05/2001 →","https://www.realoem.com/bmw/enUS/showparts?diagId=02_0057&id=EN12-EUR-05_2001_E46_BMW_320i") }
+
  panel.addView(label("Справочная информация. Проверяйте исполнение и дату производства.",14f,0xffbbbbbb.toInt()))
  val scroll=ScrollView(activity);scroll.addView(panel)
  val dialog=AlertDialog.Builder(activity).setView(scroll).setPositiveButton("Назад",null).create();dialog.show();dialog.window?.setBackgroundDrawableResource(android.R.color.black);dialog.getButton(-1).setTextColor(amber);dialog.window?.setLayout(-1,-1)
@@ -223,11 +136,11 @@ class TechnicalReference(private val activity:Activity) {
  panel.addView(label("BMW 320i • M54B22",24f,amber))
  panel.addView(label("2001 • седан • МКПП • справочник",14f))
  val search=EditText(activity).apply{hint="Поиск по названию или коду";setTextColor(android.graphics.Color.WHITE);setHintTextColor(0xffaaaaaa.toInt());setText(query)};panel.addView(search)
- val categories= listOf("Все","ТО","Двигатель","Электрика","Ошибки","PDF")
+ val categories= listOf("Все","ТО","Двигатель","Электрика","Ошибки")
  var selected="Все"
  val bar=LinearLayout(activity);val hs=HorizontalScrollView(activity);hs.addView(bar);panel.addView(hs)
  val results=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL};val scroll=ScrollView(activity);scroll.addView(results);panel.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
- fun refresh(){results.removeAllViews();val q=search.text.toString().trim();if(selected=="PDF"){for(i in 0..1){val name=if(i==0)"Bentley" else "Haynes";results.addView(tile("Открыть "+name){openBook(i)});results.addView(tile("Импорт "+name){importBook(i)})};return}
+ fun refresh(){results.removeAllViews();val q=search.text.toString().trim();
  val found=articles.filter{a->val cat=if(a.title.startsWith("ТО"))"ТО" else if(a.title.contains("Электрика"))"Электрика" else if(a.title.first().isDigit())"Двигатель" else "Ошибки";(selected=="Все"||selected==cat)&&(q.isEmpty()||(a.title+" "+a.keys+" "+a.body).contains(q,true))}
  for(a in found.sortedBy{it.title}){results.addView(tile(a.title){showArticle(a)});results.addView(android.view.View(activity).apply{setBackgroundColor(dark)},LinearLayout.LayoutParams(-1,5))}
  if(found.isEmpty())results.addView(label("Ничего не найдено"))
