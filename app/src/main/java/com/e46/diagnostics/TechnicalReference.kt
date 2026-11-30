@@ -172,7 +172,23 @@ class TechnicalReference(private val activity:Activity) {
  file.outputStream().use{b.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,it)}
  return b
  }
+ private fun curated(a:Article):List<org.json.JSONArray>{
+ return try{
+ val arr=org.json.JSONArray(activity.assets.open("reference_photos/manifest.json").bufferedReader().use{it.readText()})
+ (0 until arr.length()).map{arr.getJSONArray(it)}.filter{r->r.getString(0).split("|").any{a.title.contains(it,true)}}
+ }catch(e:Exception){emptyList()}
+ }
  private fun addOnlinePhotos(panel:LinearLayout,a:Article):Boolean{
+ val selected=curated(a)
+ if(selected.isNotEmpty()){
+ section(panel,"Фотографии")
+ for(r in selected){
+ val bitmap=try{activity.assets.open("reference_photos/"+r.getString(1)).use{android.graphics.BitmapFactory.decodeStream(it)}}catch(e:Exception){null}?:continue
+ panel.addView(ImageView(activity).apply{adjustViewBounds=true;setImageBitmap(bitmap)})
+ panel.addView(label(r.getString(2),13f,0xffaaaaaa.toInt()))
+ }
+ return true
+ }
  val guides=remoteGuides(a)
  val bundled=try{activity.assets.list("reference_photos")?.filter{it.startsWith("oil_") }?:emptyList()}catch(e:Exception){emptyList<String>()}
  if((a.title.contains("обслуживание — масло",true)||a.title.contains("масло и масляный",true))&&bundled.isNotEmpty()){
@@ -227,10 +243,10 @@ class TechnicalReference(private val activity:Activity) {
  val urls=if(a.title.contains("обслуживание — масло",true)||a.title.contains("масло и масляный",true)) listOf("https://bimmerintel.com/guides/oil-change/") else remoteGuides(a).map{it.url}.distinct()
  val foot=label("Источник",12f,0xffaaaaaa.toInt())
  foot.setOnClickListener{
- val entries=sources+urls
+ val entries=(sources+urls+curated(a).map{it.getString(3)}).distinct()
  if(entries.isNotEmpty())AlertDialog.Builder(activity).setTitle("Источник").setItems(entries.toTypedArray()){_,i->if(entries[i].startsWith("https://"))activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(entries[i])))}.setPositiveButton("Закрыть",null).show()
  }
- if(sources.isNotEmpty()||urls.isNotEmpty())panel.addView(foot)
+ if(sources.isNotEmpty()||urls.isNotEmpty()||curated(a).isNotEmpty())panel.addView(foot)
  val scroll=ScrollView(activity);scroll.addView(panel)
  val dialog=AlertDialog.Builder(activity).setView(scroll).setPositiveButton("Назад",null).create();dialog.show();dialog.window?.setBackgroundDrawableResource(android.R.color.black);dialog.getButton(-1).setTextColor(amber);dialog.window?.setLayout(-1,-1)
  }
