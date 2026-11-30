@@ -74,6 +74,70 @@ class TechnicalReference(private val activity:Activity) {
  else->emptyList()
  }
  }
+ private val charmRoot="https://charm.li/BMW/2002/320i%20%28E46%29%20%28CANADA%29%20L6-2.2L%20M54/Repair%20and%20Diagnosis/"
+ private val subjects=linkedMapOf(
+ "заправочные" to listOf("Engine Oil","Coolant","Fluid - Differential"),
+ "редуктора" to listOf("Fluid - Differential"),
+ "механической коробки" to listOf("Fluid - M/T"),
+ "жидкость гур" to listOf("Power Steering Fluid"),
+ "тормозная жидкость" to listOf("Brake Fluid"),
+ "ремни" to listOf("Drive Belt"),
+ "воздушный фильтр" to listOf("Air Filter Element"),
+ "салонный фильтр" to listOf("Cabin Air Filter / Purifier"),
+ "топливный фильтр" to listOf("Fuel Filter"),
+ "масло и масляный" to listOf("Oil Filter"),
+ "свечи" to listOf("Spark Plug"),
+ "ближний" to listOf("Headlamp"),
+ "габариты" to listOf("Parking Lamp"),
+ "противотуманки" to listOf("Fog/Driving Lamp"),
+ "поворота" to listOf("Turn Signal Lamp"),
+ "предохранители салона" to listOf("Fuse Block"),
+ "блоки питания" to listOf("Relay Box","Central Electronics Box"),
+ "зарядка" to listOf("Generator","Starter Motor"),
+ "компрессия" to listOf("Compression Check"),
+ "порядок цилиндров" to listOf("Firing Order","Spark Plug"),
+ "давление масла" to listOf("Oil Pressure Sensor"),
+ "холостого хода" to listOf("Idle Speed/Throttle Actuator - Electronic"),
+ "заслонка и педаль" to listOf("Electronic Throttle Actuator","Accelerator Pedal"),
+ "датчики — расположение" to listOf("Camshaft Position Sensor","Crankshaft Position Sensor"),
+ "проверка электрики" to listOf("Data Link Connector","Fuse Block"),
+ "паспорт двигателя" to listOf("Engine"),
+ "обслуживание — масло" to listOf("Oil Filter"),
+ "охлаждение — объём" to listOf("Coolant","Radiator"),
+ "vanos" to listOf("Variable Valve Timing Actuator"),
+ "управление двигателем" to listOf("Camshaft Position Sensor","Crankshaft Position Sensor","Knock Sensor"),
+ "топливная система" to listOf("Fuel Injector","Fuel Pump"),
+ "резонансного впуска" to listOf("Variable Induction Control Valve"),
+ "моменты затяжки" to listOf("Water Pump","Thermostat"),
+ "бедная смесь" to listOf("Air Flow Meter/Sensor","Intake Manifold"),
+ "пропуски" to listOf("Ignition Coil","Spark Plug"),
+ "расходомер" to listOf("Air Flow Meter/Sensor"),
+ "охлаждение и термостат" to listOf("Thermostat"),
+ "кислородные" to listOf("Oxygen Sensor","Catalytic Converter"),
+ "богатая смесь" to listOf("Fuel Injector","Oxygen Sensor"),
+ "вентиляция топливного" to listOf("Evaporative Emission Control")
+ )
+ private fun charmGuides(a:Article):List<RemoteGuide>{
+ val topics=subjects.entries.firstOrNull{a.title.lowercase().contains(it.key)}?.value?:return emptyList()
+ return topics.flatMap{topic->(0..2).map{n->RemoteGuide(charmRoot,"CHARM:"+topic+":"+n,"Иллюстрация: "+a.title+" ("+(n+1)+")")}}
+ }
+ private fun charmImage(g:RemoteGuide):String{
+ val topic=g.keyword.substringAfter("CHARM:").substringBeforeLast(":")
+ val index=g.keyword.substringAfterLast(":").toInt()
+ fun links(url:String,html:String):List<Pair<String,String>> = Regex("<a\\b[^>]*href\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>(.*?)</a>",setOf(RegexOption.IGNORE_CASE,RegexOption.DOT_MATCHES_ALL)).findAll(html).mapNotNull{m->try{val u=java.net.URL(java.net.URL(url),m.groupValues[1]).toString();if(!u.startsWith(charmRoot)||u==url)null else u to m.groupValues[2].replace(Regex("<[^>]+>"),"").trim()}catch(e:Exception){null}}.toList()
+ fun page(url:String)=String(downloadBytes(url,8000000),Charsets.UTF_8)
+ val root=page(charmRoot)
+ val first=links(charmRoot,root).firstOrNull{it.second.equals(topic,true)}?.first?:throw java.io.IOException("Topic not found")
+ val queue=java.util.ArrayDeque<String>();queue.add(first)
+ val seen=mutableSetOf<String>();val imgs=linkedSetOf<String>()
+ while(queue.isNotEmpty()&&seen.size<12&&imgs.size<=index){
+ val u=queue.removeFirst();if(!seen.add(u))continue
+ val h=page(u)
+ Regex("<img\\b[^>]*src\\s*=\\s*[\"']([^\"']+)[\"']",RegexOption.IGNORE_CASE).findAll(h).forEach{m->val raw=m.groupValues[1];if(raw.contains(Regex("\\.(jpg|jpeg|png|gif)(\\?|$)",RegexOption.IGNORE_CASE))&&!raw.contains(Regex("icon|logo|bullet|arrow",RegexOption.IGNORE_CASE))){val img=java.net.URL(java.net.URL(u),raw).toString();if(img.startsWith("https://charm.li/"))imgs.add(img)}}
+ links(u,h).filter{it.first.startsWith(first)&&it.first!=first&&it.second.contains(Regex("service|repair|replac|remov|install|location|diagram|test|description",RegexOption.IGNORE_CASE))}.forEach{if(!seen.contains(it.first))queue.add(it.first)}
+ }
+ return imgs.elementAtOrNull(index)?:throw java.io.IOException("No illustration")
+ }
  private fun downloadBytes(url:String,limit:Int):ByteArray{
  val conn=java.net.URL(url).openConnection() as java.net.HttpURLConnection
  conn.connectTimeout=12000;conn.readTimeout=15000
@@ -85,12 +149,14 @@ class TechnicalReference(private val activity:Activity) {
  val dir=java.io.File(activity.cacheDir,"reference_photos").apply{mkdirs()}
  val file=java.io.File(dir,key+".img")
  if(file.exists())android.graphics.BitmapFactory.decodeFile(file.path)?.let{return it}
+ val url=if(g.keyword.startsWith("CHARM:")) charmImage(g) else {
  val html=String(downloadBytes(g.url,2000000),Charsets.ISO_8859_1)
  val tags=Regex("<img\\b[^>]*>",RegexOption.IGNORE_CASE).findAll(html)
  fun attr(tag:String,name:String):String?=Regex("\\b"+name+"\\s*=\\s*[\"']([^\"']+)[\"']",RegexOption.IGNORE_CASE).find(tag)?.groupValues?.get(1)
  val tag=tags.firstOrNull{(attr(it.value,"alt")?:"").contains(g.keyword,true)}?.value?:throw java.io.IOException("Photo not found")
  val src=attr(tag,"data-src")?:attr(tag,"src")?:throw java.io.IOException("No image URL")
- val url=java.net.URL(java.net.URL(g.url),src.replace("&amp;","&")).toString()
+ java.net.URL(java.net.URL(g.url),src.replace("&amp;","&")).toString()
+ }
  if(!url.startsWith("https://"))throw java.io.IOException("HTTPS required")
  val bytes=downloadBytes(url,6000000)
  val opts=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true}
@@ -101,7 +167,7 @@ class TechnicalReference(private val activity:Activity) {
  return b
  }
  private fun addOnlinePhotos(panel:LinearLayout,a:Article):Boolean{
- val guides=remoteGuides(a);if(guides.isEmpty())return false
+ val guides=remoteGuides(a)+charmGuides(a);if(guides.isEmpty())return false
  panel.addView(label("Фотографии",20f,amber))
  for(g in guides){
  val status=label("Загрузка фотографии…",14f);panel.addView(status)
