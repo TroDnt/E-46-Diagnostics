@@ -127,7 +127,13 @@ class TechnicalReference(private val activity:Activity) {
  fun links(url:String,html:String):List<Pair<String,String>> = Regex("<a\\b[^>]*href\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>(.*?)</a>",setOf(RegexOption.IGNORE_CASE,RegexOption.DOT_MATCHES_ALL)).findAll(html).mapNotNull{m->try{val u=java.net.URL(java.net.URL(url),m.groupValues[1]).toString();if(!u.startsWith(charmRoot)||u==url)null else u to m.groupValues[2].replace(Regex("<[^>]+>"),"").trim()}catch(e:Exception){null}}.toList()
  fun page(url:String)=String(downloadBytes(url,8000000),Charsets.UTF_8)
  val root=page(charmRoot)
- val first=links(charmRoot,root).firstOrNull{it.second.equals(topic,true)}?.first?:throw java.io.IOException("Topic not found")
+ val rootLinks=links(charmRoot,root)
+ val first=rootLinks.firstOrNull{it.second.equals(topic,true)}?.first?:rootLinks.firstOrNull{it.second.contains(topic,true)}?.first?:run{
+ val categories=rootLinks.filter{it.second.contains(Regex("engine|maintenance|electrical|transmission|steering|brake|lighting|powertrain|body|heating|suspension|starting",RegexOption.IGNORE_CASE))}
+ var found:String?=null
+ for(c in categories.take(18)){try{val l=links(c.first,page(c.first));found=l.firstOrNull{it.second.equals(topic,true)}?.first?:l.firstOrNull{it.second.contains(topic,true)}?.first;if(found!=null)break}catch(e:Exception){}}
+ found?:throw java.io.IOException("Topic not found: "+topic)
+ }
  val queue=java.util.ArrayDeque<String>();queue.add(first)
  val seen=mutableSetOf<String>();val imgs=linkedSetOf<String>()
  while(queue.isNotEmpty()&&seen.size<12&&imgs.size<=index){
@@ -172,9 +178,8 @@ class TechnicalReference(private val activity:Activity) {
  for(g in guides){
  val status=label("Загрузка фотографии…",14f);panel.addView(status)
  val photo=ImageView(activity).apply{adjustViewBounds=true};panel.addView(photo)
- panel.addView(label(g.caption+" • "+java.net.URL(g.url).host,14f))
- link(panel,"Источник фотографии",g.url)
- fun load(){status.text="Загрузка фотографии…";Thread{try{val b=onlineBitmap(g);activity.runOnUiThread{photo.setImageBitmap(b);status.visibility=android.view.View.GONE;photo.setOnClickListener{val zoom=ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true};AlertDialog.Builder(activity).setView(zoom).setPositiveButton("Закрыть",null).show()}}}catch(e:Exception){activity.runOnUiThread{status.text="Фото недоступно. Нажмите для повторной загрузки.";status.setOnClickListener{load()}}}}.start()}
+ val caption=label(g.caption,13f,0xffaaaaaa.toInt());caption.visibility=android.view.View.GONE;panel.addView(caption)
+ fun load(){status.text="Загрузка фотографии…";Thread{try{val b=onlineBitmap(g);activity.runOnUiThread{photo.setImageBitmap(b);caption.visibility=android.view.View.VISIBLE;status.visibility=android.view.View.GONE;photo.setOnClickListener{val zoom=ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true};AlertDialog.Builder(activity).setView(zoom).setPositiveButton("Закрыть",null).show()}}}catch(e:Exception){activity.runOnUiThread{status.visibility=android.view.View.GONE;android.util.Log.w("ReferencePhoto",g.keyword,e)}}}.start()}
  load()
  };return true
  }
@@ -182,8 +187,17 @@ class TechnicalReference(private val activity:Activity) {
  private fun showArticle(a:Article){
  val panel=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(dark);setPadding(12,12,12,12)}
  panel.addView(label(a.title,23f,amber))
- val body=a.body
- panel.addView(label(body))
+ val sources=mutableListOf<String>()
+ val body=Regex("Источники?:\\s*(.*?)(?=\\.\\s+(?:[А-ЯЁ]|Не )|\\n|$)").replace(a.body){m->sources.add(m.groupValues[1]);""}
+ panel.addView(label("Основные сведения",18f,amber))
+ for(line in body.split("\n").map{it.trim()}.filter{it.isNotEmpty()}){
+ if(line=="Практическая проверка"){panel.addView(label(line,18f,amber));continue}
+ val heading=Regex("^(Где находится|Что купить|Замена|Важно|Инструмент|Количество|Объём|Масло):\\s*(.*)$").matchEntire(line)
+ if(heading!=null){panel.addView(label(heading.groupValues[1],17f,amber))}
+ val value=heading?.groupValues?.get(2)?:line
+ for(sentence in value.split(Regex("(?<=[.!?])\\s+(?=[А-ЯЁ])")).filter{it.isNotBlank()})panel.addView(label("• "+sentence,16f))
+ }
+ 
  addPhotos(panel,a)
  if(a.title.contains("предохранители салона")){
  panel.addView(label("Карта блока • над бардачком",20f,amber))
@@ -195,8 +209,11 @@ class TechnicalReference(private val activity:Activity) {
  if(a.title.contains("редуктора"))link(panel,"Каталог редуктора и схема деталей","https://bmwfans.info/parts-catalog/E46-Sedan/Europe/320i-M54/jun2001/browse/rear_axle/differential_drive_output")
  if(a.title.contains("механической коробки"))link(panel,"Каталог Getrag и схема деталей","https://bmwfans.info/parts-catalog/E46-Sedan/Europe/320i-M54/jun2001/browse/manual_transmission/manual_transmission_s5d_g/")
 
- if(a.title.startsWith("ТО")){ link(panel,"Видео: полное ТО именно M54B22 →","https://www.youtube.com/watch?v=fThA_bDjSt8");link(panel,"Каталог деталей BMW 320i 05/2001 →","https://www.realoem.com/bmw/enUS/showparts?diagId=02_0057&id=EN12-EUR-05_2001_E46_BMW_320i") }
 
+
+ val foot=label("Источники и дополнительные материалы",13f,0xffaaaaaa.toInt());panel.addView(foot)
+ for(src in sources)panel.addView(label(src,12f,0xffaaaaaa.toInt()))
+ for(url in (remoteGuides(a)+charmGuides(a)).map{it.url}.distinct())panel.addView(label(java.net.URL(url).host,12f,0xffaaaaaa.toInt()).apply{setOnClickListener{activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}})
  panel.addView(label("Справочная информация. Проверяйте исполнение и дату производства.",14f,0xffbbbbbb.toInt()))
  val scroll=ScrollView(activity);scroll.addView(panel)
  val dialog=AlertDialog.Builder(activity).setView(scroll).setPositiveButton("Назад",null).create();dialog.show();dialog.window?.setBackgroundDrawableResource(android.R.color.black);dialog.getButton(-1).setTextColor(amber);dialog.window?.setLayout(-1,-1)
