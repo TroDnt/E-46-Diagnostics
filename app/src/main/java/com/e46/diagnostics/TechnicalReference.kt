@@ -124,9 +124,9 @@ class TechnicalReference(private val activity:Activity) {
  private fun charmImage(g:RemoteGuide):String{
  val topic=g.keyword.substringAfter("CHARM:").substringBeforeLast(":")
  val index=g.keyword.substringAfterLast(":").toInt()
- fun links(url:String,html:String):List<Pair<String,String>> = Regex("<a\\b[^>]*href\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>(.*?)</a>",setOf(RegexOption.IGNORE_CASE,RegexOption.DOT_MATCHES_ALL)).findAll(html).mapNotNull{m->try{val u=java.net.URL(java.net.URL(url),m.groupValues[1]).toString();if(!u.startsWith(charmRoot)||u==url)null else u to m.groupValues[2].replace(Regex("<[^>]+>"),"").trim()}catch(e:Exception){null}}.toList()
+ fun links(url:String,html:String):List<Pair<String,String>> = Regex("<a\\b[^>]*href\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>(.*?)</a>",setOf(RegexOption.IGNORE_CASE,RegexOption.DOT_MATCHES_ALL)).findAll(html).mapNotNull{m->try{val u=java.net.URL(java.net.URL(url),m.groupValues[1]).toString();if(!u.startsWith("https://charm.li/BMW/2002/")||u==url)null else u to m.groupValues[2].replace(Regex("<[^>]+>"),"").trim()}catch(e:Exception){null}}.toList()
  fun page(url:String)=String(downloadBytes(url,8000000),Charsets.UTF_8)
- val root=page(charmRoot)
+ val root=try{page(charmRoot)}catch(e:Exception){page(charmRoot.replace("%28","(").replace("%29",")"))}
  val rootLinks=links(charmRoot,root)
  val first=rootLinks.firstOrNull{it.second.equals(topic,true)}?.first?:rootLinks.firstOrNull{it.second.contains(topic,true)}?.first?:run{
  val categories=rootLinks.filter{it.second.contains(Regex("engine|maintenance|electrical|transmission|steering|brake|lighting|powertrain|body|heating|suspension|starting",RegexOption.IGNORE_CASE))}
@@ -145,7 +145,7 @@ class TechnicalReference(private val activity:Activity) {
  return imgs.elementAtOrNull(index)?:throw java.io.IOException("No illustration")
  }
  private fun downloadBytes(url:String,limit:Int):ByteArray{
- val conn=java.net.URL(url).openConnection() as java.net.HttpURLConnection
+ val conn=java.net.URL(url.replace("%28","(").replace("%29",")")).openConnection() as java.net.HttpURLConnection
  conn.connectTimeout=12000;conn.readTimeout=15000
  conn.setRequestProperty("User-Agent","Mozilla/5.0")
  try{ return conn.inputStream.use{input->val out=java.io.ByteArrayOutputStream();val buf=ByteArray(8192);var n:Int;while(input.read(buf).also{n=it}!=-1){if(out.size()+n>limit)throw java.io.IOException("File too large");out.write(buf,0,n)};out.toByteArray()} }finally{conn.disconnect()}
@@ -184,33 +184,34 @@ class TechnicalReference(private val activity:Activity) {
  };return true
  }
  private fun addPhotos(panel:LinearLayout,a:Article){addOnlinePhotos(panel,a)}
+ private fun section(panel:LinearLayout,title:String){
+ panel.addView(android.view.View(activity).apply{setBackgroundColor(0xff383838.toInt())},LinearLayout.LayoutParams(-1,1))
+ panel.addView(label(title,18f,amber).apply{setTypeface(null,android.graphics.Typeface.BOLD)})
+ }
+ private fun articlePoint(panel:LinearLayout,value:String){
+ val warning=value.startsWith("Не ")||value.startsWith("Важно")||value.startsWith("При перегреве")
+ val t=label((if(warning)"⚠ " else "• ")+value,16f,if(warning)amber else 0xffeeeeee.toInt())
+ val styled=android.text.SpannableString(t.text)
+ Regex("[0-9]+(?:[,.][0-9]+)?(?:\\s*(?:л|мм|бар|В|Вт|Н·м|°C|Ом|кОм|об/мин))?|\\b(?:H7|H11|HB4|DOT 4|W5W|P21W|PY21W)\\b").findAll(styled).forEach{styled.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD),it.range.first,it.range.last+1,33)}
+ t.text=styled
+ if(warning)t.setBackgroundColor(0xff302417.toInt())
+ panel.addView(t)
+ }
  private fun showArticle(a:Article){
  val panel=LinearLayout(activity).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(dark);setPadding(12,12,12,12)}
  panel.addView(label(a.title,23f,amber))
  val sources=mutableListOf<String>()
  val body=Regex("Источники?:\\s*(.*?)(?=\\.\\s+(?:[А-ЯЁ]|Не )|\\n|$)").replace(a.body){m->sources.add(m.groupValues[1]);""}
- panel.addView(label("Основные сведения",18f,amber))
+ section(panel,"Основные характеристики")
  for(line in body.split("\n").map{it.trim()}.filter{it.isNotEmpty()}){
- if(line=="Практическая проверка"){panel.addView(label(line,18f,amber));continue}
+ if(line=="Практическая проверка"){section(panel,line);continue}
  val heading=Regex("^(Где находится|Что купить|Замена|Важно|Инструмент|Количество|Объём|Масло):\\s*(.*)$").matchEntire(line)
- if(heading!=null){panel.addView(label(heading.groupValues[1],17f,amber))}
+ if(heading!=null){section(panel,heading.groupValues[1])}
  val value=heading?.groupValues?.get(2)?:line
- for(sentence in value.split(Regex("(?<=[.!?])\\s+(?=[А-ЯЁ])")).filter{it.isNotBlank()})panel.addView(label("• "+sentence,16f))
+ for(sentence in value.split(Regex("(?<=[.!?])\\s+(?=[А-ЯЁ])")).filter{it.isNotBlank()})articlePoint(panel,sentence)
  }
  
  addPhotos(panel,a)
- if(a.title.contains("предохранители салона")){
- panel.addView(label("Карта блока • над бардачком",20f,amber))
- panel.addView(label("Сверяйте номера с оригинальной карточкой блока.",14f))
- link(panel,"Фото реального блока и схема →","https://fuseandrelay.com/bmw/e46.html")
- link(panel,"Таблица и фотографии →","https://www.bmwman.ru/en/3er/E46/electrics/device/specifikacii-bortovogo-elektrooborudovaniya")
- }
- if(a.title.contains("блоки питания"))link(panel,"Фото подкапотного блока и реле →","https://fuseandrelay.com/bmw/e46.html")
- if(a.title.contains("редуктора"))link(panel,"Каталог редуктора и схема деталей","https://bmwfans.info/parts-catalog/E46-Sedan/Europe/320i-M54/jun2001/browse/rear_axle/differential_drive_output")
- if(a.title.contains("механической коробки"))link(panel,"Каталог Getrag и схема деталей","https://bmwfans.info/parts-catalog/E46-Sedan/Europe/320i-M54/jun2001/browse/manual_transmission/manual_transmission_s5d_g/")
-
-
-
  val foot=label("Источники и дополнительные материалы",13f,0xffaaaaaa.toInt());panel.addView(foot)
  for(src in sources)panel.addView(label(src,12f,0xffaaaaaa.toInt()))
  for(url in (remoteGuides(a)+charmGuides(a)).map{it.url}.distinct())panel.addView(label(java.net.URL(url).host,12f,0xffaaaaaa.toInt()).apply{setOnClickListener{activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}})
