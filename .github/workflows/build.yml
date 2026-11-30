@@ -71,6 +71,7 @@ jobs:
               except Exception as e: print('Fallback source failed:',e)
           assert list(pathlib.Path('app/src/main/assets/reference_photos').glob('oil_*.jpg')), 'No verified oil photographs; refusing empty APK'
           PY
+      - run: python scripts/reference_photos.py
       - run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
