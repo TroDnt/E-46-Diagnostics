@@ -224,10 +224,13 @@ class TechnicalReference(private val activity:Activity) {
  }
  
  addPhotos(panel,a)
- val foot=label("Источники и дополнительные материалы",13f,0xffaaaaaa.toInt());panel.addView(foot)
- for(src in sources)panel.addView(label(src,12f,0xffaaaaaa.toInt()))
- for(url in (remoteGuides(a)+charmGuides(a)).map{it.url}.distinct())panel.addView(label(java.net.URL(url).host,12f,0xffaaaaaa.toInt()).apply{setOnClickListener{activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}})
- panel.addView(label("Справочная информация. Проверяйте исполнение и дату производства.",14f,0xffbbbbbb.toInt()))
+ val urls=if(a.title.contains("обслуживание — масло",true)||a.title.contains("масло и масляный",true)) listOf("https://bimmerintel.com/guides/oil-change/") else remoteGuides(a).map{it.url}.distinct()
+ val foot=label("Источник",12f,0xffaaaaaa.toInt())
+ foot.setOnClickListener{
+ val entries=sources+urls
+ if(entries.isNotEmpty())AlertDialog.Builder(activity).setTitle("Источник").setItems(entries.toTypedArray()){_,i->if(entries[i].startsWith("https://"))activity.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(entries[i])))}.setPositiveButton("Закрыть",null).show()
+ }
+ if(sources.isNotEmpty()||urls.isNotEmpty())panel.addView(foot)
  val scroll=ScrollView(activity);scroll.addView(panel)
  val dialog=AlertDialog.Builder(activity).setView(scroll).setPositiveButton("Назад",null).create();dialog.show();dialog.window?.setBackgroundDrawableResource(android.R.color.black);dialog.getButton(-1).setTextColor(amber);dialog.window?.setLayout(-1,-1)
  }
