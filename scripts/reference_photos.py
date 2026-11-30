@@ -12,12 +12,20 @@ class Parser(html.parser.HTMLParser):
         super().__init__(); self.images=[]
     def handle_starttag(self,tag,attrs):
         if tag=='img': self.images.append(dict(attrs))
+entries.extend([
+ ['cooling','охлаждение|термостат','https://www.rmeuropean.com/bmw-e46-cooling-system-overhaul',[
+ ['expansion tank','Расширительный бачок'],['thermostat','Термостат'],['water pump','Водяной насос']]],
+ ['belt','ремни и ролики','https://www.e46zone.com/forum/topic/46042-water-pump-replacement-m54-engine/',[
+ ['20130522_163107','Доступ к приводу ремней'],['5c43c613','Натяжители приводных ремней']]],
+ ['bleed','охлаждение — объём','https://www.e46zone.com/forum/topic/46042-water-pump-replacement-m54-engine/',[
+ ['fsg_zps02af58de','Винт удаления воздуха'],['coolant_zpsd464c8ce','Слив охлаждающей жидкости']]]
+])
 for key,topics,url,picks in entries:
     try:
         p=Parser(); p.feed(get(url,url).decode('utf-8',errors='replace'))
         for n,(needle,caption) in enumerate(picks):
             for a in p.images:
-                if needle not in a.get('alt','').lower(): continue
+                if needle not in (a.get('alt','')+' '+a.get('src','')).lower(): continue
                 try:
                     src=urllib.parse.urljoin(url,a.get('data-src') or a.get('data-lazy-src') or a['src'])
                     im=Image.open(io.BytesIO(get(src,url))).convert('RGB')
