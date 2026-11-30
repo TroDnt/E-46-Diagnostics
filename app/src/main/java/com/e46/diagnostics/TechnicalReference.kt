@@ -67,6 +67,10 @@ class TechnicalReference(private val activity:Activity) {
  return when{
  t.contains("редуктора")->listOf(RemoteGuide("https://impee.co.uk/bmw_differential_oil.htm","Differential Drain Fill Plugs","Сливная и заливная пробки редуктора"))
  t.contains("масло и масляный")||t.contains("обслуживание — масло")->listOf(RemoteGuide("https://www.impee.co.uk/bmw_oil_service.htm","Oil Filter Remove","Снятие масляного фильтра"),RemoteGuide("https://www.impee.co.uk/bmw_oil_service.htm","Oil Filter Old","Старый фильтр"))
+ 
+ t.contains("предохранители салона")->listOf(RemoteGuide("https://bmwrepairguide.com/bmw-e46-fuel-pump-test-1998-2006-3-series-all-models/","thumb releases","Фиксаторы крышки блока над бардачком"),RemoteGuide("https://bmwrepairguide.com/bmw-e46-fuel-pump-test-1998-2006-3-series-all-models/","fuel pump fuse is #54","Предохранитель бензонасоса F54"))
+ t.contains("блоки питания")->listOf(RemoteGuide("https://bmwrepairguide.com/bmw-e46-fuel-pump-test-1998-2006-3-series-all-models/","Remove the cover from the E-box","Крышка подкапотного E-box"),RemoteGuide("https://bmwrepairguide.com/bmw-e46-fuel-pump-test-1998-2006-3-series-all-models/","Slide the top of the fuse holder","Кассета предохранителей двигателя"))
+ t.contains("топливная система")->listOf(RemoteGuide("https://bmwrepairguide.com/bmw-e46-fuel-pump-test-1998-2006-3-series-all-models/","fuel pump fuse is #54","Электропитание бензонасоса: F54"))
  else->emptyList()
  }
  }
@@ -85,7 +89,7 @@ class TechnicalReference(private val activity:Activity) {
  val tags=Regex("<img\\b[^>]*>",RegexOption.IGNORE_CASE).findAll(html)
  fun attr(tag:String,name:String):String?=Regex("\\b"+name+"\\s*=\\s*[\"']([^\"']+)[\"']",RegexOption.IGNORE_CASE).find(tag)?.groupValues?.get(1)
  val tag=tags.firstOrNull{(attr(it.value,"alt")?:"").contains(g.keyword,true)}?.value?:throw java.io.IOException("Photo not found")
- val src=attr(tag,"src")?:throw java.io.IOException("No image URL")
+ val src=attr(tag,"data-src")?:attr(tag,"src")?:throw java.io.IOException("No image URL")
  val url=java.net.URL(java.net.URL(g.url),src.replace("&amp;","&")).toString()
  if(!url.startsWith("https://"))throw java.io.IOException("HTTPS required")
  val bytes=downloadBytes(url,6000000)
@@ -102,7 +106,7 @@ class TechnicalReference(private val activity:Activity) {
  for(g in guides){
  val status=label("Загрузка фотографии…",14f);panel.addView(status)
  val photo=ImageView(activity).apply{adjustViewBounds=true};panel.addView(photo)
- panel.addView(label(g.caption+" • Impee",14f))
+ panel.addView(label(g.caption+" • "+java.net.URL(g.url).host,14f))
  link(panel,"Источник фотографии",g.url)
  fun load(){status.text="Загрузка фотографии…";Thread{try{val b=onlineBitmap(g);activity.runOnUiThread{photo.setImageBitmap(b);status.visibility=android.view.View.GONE;photo.setOnClickListener{val zoom=ImageView(activity).apply{setImageBitmap(b);adjustViewBounds=true};AlertDialog.Builder(activity).setView(zoom).setPositiveButton("Закрыть",null).show()}}}catch(e:Exception){activity.runOnUiThread{status.text="Фото недоступно. Нажмите для повторной загрузки.";status.setOnClickListener{load()}}}}.start()}
  load()
