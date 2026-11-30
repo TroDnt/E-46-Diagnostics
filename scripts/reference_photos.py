@@ -27,6 +27,14 @@ entries.extend([
  ['throttle','электронная заслонка','https://bmwrepairguide.com/bmw-e46-rough-idle-repair/',[['disconnect the throttle body electrical connector','Разъём дроссельной заслонки'],['remove the lower throttle body mounting bolt','Крепление дроссельной заслонки']]],
  ['airbox','воздушный фильтр','https://bmwrepairguide.com/bmw-e46-rough-idle-repair/',[['remove the intake muffler (air box) mounting bolts','Крепление корпуса воздушного фильтра'],['remove the intake muffler (air box) from the engine compartment','Снятие корпуса воздушного фильтра']]]
 ])
+entries.extend([
+ ['headlamp','ближний и дальний','https://www.bmwman.ru/en/3er/E46_g/electrics/device/lampochki-naruzhnyh-svetovyh-priborov-zamena',[
+ ['disconnect the electrical wiring connector from the back of the cartridge','Разъём галогенной лампы'],['squeeze the latches','Извлечение патрона']]],
+ ['fog','противотуманки','https://www.bmwman.ru/en/3er/E46_g/electrics/device/lampochki-naruzhnyh-svetovyh-priborov-zamena',[
+ ['starting from the inner corner','Демонтаж противотуманной фары седана'],['the lamp and the socket form a single whole','Лампа с патроном']]],
+ ['turn','указатели поворота','https://www.bmwman.ru/en/3er/E46/electrics/light/zamena-lamp-nakalivaniya-naruzhnogo-osvescheniya',[
+ ['remove the forward turn signal','Снятие переднего поворотника: дорестайлинг'],['side direction indicator','Боковой повторитель']]],
+])
 for key,topics,url,picks in entries:
     try:
         p=Parser(); p.feed(get(url,url).decode('utf-8',errors='replace'))
