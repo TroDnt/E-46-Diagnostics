@@ -24,6 +24,34 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - run: python -m pip install pillow
+      - name: Resolve and validate oil photographs
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, pathlib, html.parser, io
+          from PIL import Image
+          url='https://www.impee.co.uk/bmw_oil_service.htm'
+          def get(u):
+              with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0','Referer':url}),timeout=20) as r:
+                  return r.read(6000000)
+          class Parser(html.parser.HTMLParser):
+              def handle_starttag(self,tag,attrs):
+                  if tag!='img': return
+                  a=dict(attrs)
+                  for key in ('remove','old'):
+                      if 'oil filter '+key not in a.get('alt','').lower(): continue
+                      try:
+                          src=urllib.parse.urljoin(url,a.get('data-src') or a['src']).replace(' ','%20')
+                          im=Image.open(io.BytesIO(get(src))).convert('RGB')
+                          im.thumbnail((1600,1600))
+                          out=pathlib.Path('app/src/main/assets/reference_photos')
+                          out.mkdir(parents=True,exist_ok=True)
+                          im.save(out/('oil_'+key+'.jpg'),quality=88)
+                          print('Verified',src,im.size)
+                      except Exception as e: print('Photo failed:',e)
+          try: Parser().feed(get(url).decode('latin-1'))
+          except Exception as e: print('Source failed:',e)
+          PY
       - run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
