@@ -33,12 +33,21 @@ class MainActivity : Activity() {
  private val handler=Handler(Looper.getMainLooper())
  private var active=false
  @Volatile private var pollingEnabled=true
- private val poll=object:Runnable { override fun run(){ if(active && pollingEnabled && ready && !busy.get()) task { sample() }; if(active) handler.postDelayed(this,250) } }
+ private val poll=object:Runnable { override fun run(){ if(active && pollingEnabled && ready && busy.get()==0) task { sample() }; if(active) handler.postDelayed(this,250) } }
  private val reference by lazy { TechnicalReference(this) }
  private lateinit var faults: TextView
  @Volatile private var live = false
  @Volatile private var ready = false
- private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+ private val busy = java.util.concurrent.atomic.AtomicInteger(0)
+ @Volatile private var scanning=false
+ @Volatile private var reconnectAllowed=false
+ @Volatile private var lastDevice:BluetoothDevice?=null
+ private val retryConnection=Runnable{if(active && reconnectAllowed && !ready && !scanning){lastDevice?.let{connect(it,true)}}}
+ private lateinit var moduleButton:Button
+ private lateinit var scanProgress:ProgressBar
+ private lateinit var scanText:TextView
+ private lateinit var scanTrace:TextView
+ private val moduleRows=linkedMapOf<String,TextView>()
  private val uuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
  private fun dp(n:Int)=(n*resources.displayMetrics.density).toInt()
  private fun label(t:String,size:Float=16f,color:Int=0xffffdfb0.toInt())=TextView(this).apply{text=t;textSize=size;setTextColor(color);setPadding(dp(8),dp(8),dp(8),dp(8))}
@@ -101,10 +110,9 @@ class MainActivity : Activity() {
  button(errors,"Готовность систем (Mode 01)"){task(true){requireReady();val result=readiness();runOnUiThread{AlertDialog.Builder(this).setTitle("Готовность систем").setMessage(result).setPositiveButton("Закрыть",null).show()}}}
  button(errors,"Стоп-кадр (Mode 02)"){task(true){requireReady();val result=freezeFrame();runOnUiThread{AlertDialog.Builder(this).setTitle("Стоп-кадр 0").setMessage(result).setPositiveButton("Закрыть",null).show()}}}
  button(errors,"Сброс ошибок двигателя"){pollingEnabled=false;AlertDialog.Builder(this).setTitle("Сброс OBD-II").setMessage("Заглушите мотор, оставьте зажигание включённым. Будут удалены ошибки, стоп-кадры и готовность экологических тестов.").setNegativeButton("Отмена",null).setPositiveButton("Сбросить"){_,_->pollingEnabled=false;task(true){requireReady();val rpm=pid("0C");check(rpm!=null && rpm.size>=2 && rpm[0]==0 && rpm[1]==0){"ЭБУ показывает работающий двигатель или не отвечает. Заглушите двигатель, оставьте зажигание включённым и повторите."};append("Отправляю OBD Mode 04");val response=cmd("04");check(Regex("(?m)^\\s*44(?:\\s|$|[0-9A-F]{2})").containsMatchIn(response.uppercase())){"ЭБУ не подтвердил сброс"};runOnUiThread{Toast.makeText(this,"ЭБУ подтвердил сброс",Toast.LENGTH_LONG).show()};decodeErrors(cmd("03"))}}.show()}
- blocks.addView(label("Модули BMW E46",22f));button(blocks,"Информация об ЭБУ и VIN"){task(true){requireReady();val result=ecuInfo();runOnUiThread{AlertDialog.Builder(this).setTitle("Информация об ЭБУ").setMessage(result).setPositiveButton("Закрыть",null).show()}}};blocks.addView(label("DME: связь проверяется через стандартный OBD-II; текущий протокол указан на главном экране после подключения.\nASC/ABS, SRS, IHKA, LCM и KOMBI: протокол и доступ пока не подтверждены. Обычный ELM327 может не поддерживать адресный обмен BMW.\n\nНиже только безопасная проверка возможностей адаптера. Это НЕ сканирование ошибок других блоков."));button(blocks,"Электронная проверка связи"){pollingEnabled=false;task(true){requireReady();append("=== Диагностический тест E46 (только чтение) ===");val lines=mutableListOf<String>();for(c in listOf("ATI","ATDP","ATDPN","ATKW","ATIGN","0100","0900","0902","090A")){val response=cmd(c).replace("\r"," ").replace("\n"," ").trim();lines.add(c+" → "+response.take(250))};lines.add("ABS/SRS/IHKA/LCM/KOMBI: НЕ ПРОВЕРЕНЫ. Для их адресного опроса нужен подтверждённый BMW-протокол и доступ к линии диагностики.");append(lines.joinToString("\n"));runOnUiThread{AlertDialog.Builder(this).setTitle("Результат электронного теста").setMessage(lines.joinToString("\n\n")).setPositiveButton("Закрыть",null).show()}}};
- button(blocks,"Проверить интерфейс K-Line"){task{check(socket!=null){"Подключите адаптер"};val responses=mutableListOf<String>();for(c in listOf("ATI","ATDP","ATDPN","ATKW","ATIGN")){responses.add(c+": "+cmd(c).replace("\r"," ").replace("\n"," "))};append("Проверка интерфейса завершена");runOnUiThread{AlertDialog.Builder(this).setTitle("Результат проверки K-Line").setMessage(responses.joinToString("\n")+"\n\nЭто сведения об адаптере, а не подтверждение связи с ABS/SRS.").setPositiveButton("ОК",null).show()}}}
+ buildModulesPage(blocks)
  button(settings,"Выбрать другой адаптер"){choose(false)}
- button(settings,"Отключиться"){ready=false;try{socket?.close()}catch(_:Exception){};socket=null;status.text="● Адаптер не подключён";protocolStatus.text="▦  —";status.setTextColor(0xffb3a18c.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear();count.text="Ошибки двигателя: не прочитаны"}
+ button(settings,"Отключиться"){reconnectAllowed=false;handler.removeCallbacks(retryConnection);ready=false;try{socket?.close()}catch(_:Exception){};socket=null;status.text="● Адаптер не подключён";protocolStatus.text="▦  —";status.setTextColor(0xffb3a18c.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear();count.text="Ошибки двигателя: не прочитаны"}
  button(settings,"Поделиться журналом"){startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,journal.toString())},"Журнал диагностики"))}
  button(settings,"Сохранить журнал"){startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="text/plain";putExtra(Intent.EXTRA_TITLE,"e46-log.txt")},22)}
  log=label("",12f);log.setTextIsSelectable(true);settings.addView(log)
@@ -118,9 +126,9 @@ class MainActivity : Activity() {
  if(getPreferences(0).contains("adapter")) choose()
  }
  override fun onStart(){super.onStart();active=true;handler.post(poll)}
- override fun onStop(){active=false;handler.removeCallbacks(poll);super.onStop()}
+ override fun onStop(){active=false;handler.removeCallbacks(poll);handler.removeCallbacks(retryConnection);super.onStop()}
  private fun append(s:String) { runOnUiThread { journal.append(s).append('\n'); if(journal.length>120000) journal.delete(0,journal.length-100000); if(log.isShown) log.text=journal.toString() } }
- private fun task(priority:Boolean=false,action:()->Unit){if(!priority && !busy.compareAndSet(false,true))return;worker.execute{busy.set(true);try{action()}catch(e:Exception){append("Ошибка: "+e.message);runOnUiThread{Toast.makeText(this,e.message ?: "Ошибка связи",Toast.LENGTH_LONG).show();if(!ready)status.text="Нет связи";if(!ready)connectButton.visibility=View.VISIBLE;if(!ready)cockpitView.clear()}}finally{busy.set(false)}}}
+ private fun task(priority:Boolean=false,action:()->Unit){if(priority)busy.incrementAndGet() else if(!busy.compareAndSet(0,1))return;worker.execute{try{action()}catch(e:Exception){append("Ошибка: "+e.message);runOnUiThread{Toast.makeText(this,e.message ?: "Ошибка связи",Toast.LENGTH_LONG).show();if(!ready)status.text="Нет связи";if(!ready)connectButton.visibility=View.VISIBLE;if(!ready)cockpitView.clear()}}finally{busy.decrementAndGet()}}}
  private fun choose(useSaved:Boolean=true){
  if(Build.VERSION.SDK_INT>=31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT),11);return}
  try{val adapter=getSystemService(BluetoothManager::class.java).adapter;check(adapter!=null && adapter.isEnabled){"Включите Bluetooth"};val devices=adapter.bondedDevices.toList();check(devices.isNotEmpty()){"Сначала сопрягите ELM327 в настройках Bluetooth"}
@@ -129,23 +137,50 @@ class MainActivity : Activity() {
  AlertDialog.Builder(this).setTitle("Выберите адаптер").setItems(devices.map{(it.name ?: "Bluetooth")+" ("+it.address+")"}.toTypedArray()){_,n->connect(devices[n])}.show()
  }catch(e:Exception){Toast.makeText(this,e.message,Toast.LENGTH_LONG).show()}
  }
- private fun connect(device:BluetoothDevice){protocolDescription="";ready=false;status.text="Подключение…";protocolStatus.text="▦  Определение";status.setTextColor(0xffffc078.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear();task{ready=false;runOnUiThread{cockpitView.clear()};socket?.close();val s=device.createRfcommSocketToServiceRecord(uuid);socket=s;try{s.connect();for(c in listOf("ATZ","ATE0","ATL0","ATS1","ATH0","ATI","ATSP0","0100","ATDP","ATDPN")){val response=cmd(c);if(c=="ATDP")protocolDescription=response.lines().firstOrNull{it.isNotBlank() && !it.contains("ATDP",true)}?.trim().orEmpty().take(28);if(c=="0100")check(Regex("41\\s*00|4100").containsMatchIn(response.uppercase())){"Нет ответа двигателя"}};discoverPids();ready=true;runOnUiThread{getPreferences(0).edit().putString("adapter",device.address).apply();status.text="● ELM327 подключён";protocolStatus.text="▦  "+(protocolDescription.ifBlank{"Протокол неизвестен"});status.setTextColor(0xff80e044.toInt());connectButton.visibility=View.GONE;cockpitView.connection(true)};decodeErrors(cmd("03"))}catch(e:Exception){ready=false;s.close();socket=null;throw e}}}
- private fun cmd(c:String):String { val s=socket ?: error("Сначала подключите адаптер"); append("> "+c); s.outputStream.write((c+"\r").toByteArray(Charsets.US_ASCII)); s.outputStream.flush(); val input=s.inputStream; val result=StringBuilder(); val deadline=SystemClock.elapsedRealtime()+30000; while(SystemClock.elapsedRealtime()<deadline){ if(input.available()>0){ val b=input.read(); if(b<0) error("Соединение закрыто"); if(b==62){ val r=result.toString().trim(); append(r); return r }; result.append(b.toChar()) } else Thread.sleep(20) }; s.close(); socket=null; ready=false; live=false; runOnUiThread { status.text="Соединение прервано";protocolStatus.text="▦  —";connectButton.visibility=View.VISIBLE;cockpitView.clear() }; error("Тайм-аут: "+c+"; "+result) }
- private fun requireReady(){check(ready){"Сначала выполните проверку двигателя"}}
+ private fun connect(device:BluetoothDevice,retry:Boolean=false){if(scanning)return;handler.removeCallbacks(retryConnection);lastDevice=device;reconnectAllowed=true;protocolDescription="";ready=false;status.text="Подключение…";protocolStatus.text="▦  Определение";status.setTextColor(0xffffc078.toInt());connectButton.visibility=View.VISIBLE;cockpitView.clear();task(true){ready=false;runOnUiThread{cockpitView.clear()};socket?.close();val s=device.createRfcommSocketToServiceRecord(uuid);socket=s;try{s.connect();for(c in listOf("ATZ","ATE0","ATL0","ATS1","ATH0","ATI","ATSP0","0100","ATDP","ATDPN")){val response=cmd(c);if(c=="ATDP")protocolDescription=response.lines().firstOrNull{it.isNotBlank() && !it.contains("ATDP",true)}?.trim().orEmpty().take(28);if(c=="0100")check(Regex("41\\s*00|4100").containsMatchIn(response.uppercase())){"Нет ответа двигателя"}};discoverPids();ready=true;runOnUiThread{getPreferences(0).edit().putString("adapter",device.address).apply();status.text="● ELM327 подключён";protocolStatus.text="▦  "+(protocolDescription.ifBlank{"Протокол неизвестен"});status.setTextColor(0xff80e044.toInt());connectButton.visibility=View.GONE;cockpitView.connection(true)};decodeErrors(cmd("03"))}catch(e:Exception){ready=false;reconnectAllowed=false;s.close();socket=null;throw e}}}
+ private fun cmd(c:String,timeoutMs:Long=12000L):String {
+  val link=socket ?: error("Сначала подключите адаптер")
+  append("> "+c)
+  try{
+   val input=link.inputStream
+   // Drop orphan bytes only before a NEW command; log them rather than
+   // attributing a late Mode 09 frame to the following request.
+   val stray=StringBuilder()
+   val drainEnd=SystemClock.elapsedRealtime()+150L
+   while(input.available()>0 && SystemClock.elapsedRealtime()<drainEnd){val v=input.read();if(v<0)break;stray.append(v.toChar())}
+   if(stray.isNotBlank())append("Поздний ответ (не используется): "+stray)
+   link.outputStream.write((c+"\r").toByteArray(Charsets.US_ASCII));link.outputStream.flush()
+   val result=StringBuilder();val deadline=SystemClock.elapsedRealtime()+timeoutMs
+   while(SystemClock.elapsedRealtime()<deadline){
+    if(input.available()>0){
+     val v=input.read();if(v<0)error("Соединение закрыто")
+     if(v==62){val response=result.toString().trim();append(response);return response}
+     result.append(v.toChar())
+    }else Thread.sleep(10)
+   }
+   error("Тайм-аут: "+c+"; "+result)
+  }catch(e:Exception){
+   val wasReady=ready;ready=false;live=false
+   try{link.close()}catch(_:Exception){}
+   if(socket===link)socket=null
+   runOnUiThread{
+    status.text="Соединение прервано";status.setTextColor(0xffffb05a.toInt());protocolStatus.text="▦  —"
+    connectButton.visibility=View.VISIBLE;cockpitView.clear()
+    if(wasReady && reconnectAllowed && !scanning && active){handler.removeCallbacks(retryConnection);handler.postDelayed(retryConnection,1800)}
+   }
+   throw e
+  }
+ }
+ private fun requireReady(){check(ready){"Сначала подключите ELM327 к двигателю"}}
  private fun pid(code:String):List<Int>? {
   val raw=cmd("01"+code).uppercase(java.util.Locale.US)
   // ELM clones return spaced bytes, compact hex, or an echoed command.
   // Match a complete 41 xx response, not incidental text elsewhere.
-  val normalized=raw.lines().map { line ->
-   line.replace(Regex("^\\s*[0-9A-F]{1,3}:\\s*"),"")
-    .replace(Regex("[^0-9A-F]"),"")
-  }
-  val needed=when(code){"0C","10"->2;else->1}
-  for(line in normalized){
-   val match=Regex("41"+code+"([0-9A-F]{"+(needed*2)+",})").find(line) ?: continue
-   val payload=match.groupValues[1]
-   if(payload.length<needed*2)continue
-   return (0 until needed).map{payload.substring(it*2,it*2+2).toInt(16)}
+  val needed=when(code){"0C","10","14","18"->2;else->1}
+  for(line in raw.lines()){
+   val hex=line.trim().replace(Regex("^\\s*[0-9A-F]{1,3}:\\s*"),"").replace(Regex("\\s+"),"")
+   if(!hex.matches(Regex("[0-9A-F]+")) || hex.length%2!=0 || !hex.startsWith("41"+code) || hex.length<4+needed*2)continue
+   return (0 until needed).map{hex.substring(4+it*2,6+it*2).toInt(16)}
   }
   return null
  }
@@ -164,6 +199,104 @@ class MainActivity : Activity() {
   runOnUiThread{cockpitView.metric(label,result);if(label in correctionTiles){val pct=if(a==null)null else (a-128)*100.0/128;}}
   if(ready && pollingEnabled && voltageTick++ % 9==0){val voltage=cmd("ATRV");runOnUiThread{cockpitView.metric("Напряжение",voltage)}}
  }
+ private fun buildModulesPage(blocks:LinearLayout){
+  blocks.addView(label("Диагностика блоков BMW",22f).apply{setTypeface(null,Typeface.BOLD)})
+  blocks.addView(label("Включите зажигание, двигатель заглушите. Проверка только чтения. Ничего не кодирует и не сбрасывает.",13f))
+  moduleButton=Button(this).apply{text="Проверить блоки";isAllCaps=false;setTextColor(-1);backgroundTintList=android.content.res.ColorStateList.valueOf(0xff784615.toInt());setOnClickListener{startModuleScan()}}
+  blocks.addView(moduleButton)
+  scanProgress=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{max=4;progress=0;progressTintList=android.content.res.ColorStateList.valueOf(0xffffa43b.toInt())}
+  blocks.addView(scanProgress,LinearLayout.LayoutParams(-1,dp(9)))
+  scanText=label("Готов к проверке",14f);blocks.addView(scanText)
+  for((id,name) in listOf("ELM" to "ELM327 • интерфейс","DME" to "DME • двигатель","ABS" to "ABS / DSC • тормоза","SRS" to "MRS / SRS • подушки","KOMBI" to "KOMBI • приборная панель","IHKA" to "IHKA • климат","LCM" to "LCM / LSZ • свет","GM" to "GM / ZKE • кузов","EWS" to "EWS • иммобилайзер")){
+   val tile=panel().apply{background=surface(0xff0d0906.toInt(),0xff67401e.toInt(),10)}
+   tile.addView(label(name,16f,0xffffc079.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(10),dp(7),dp(10),0)})
+   val state=label("○ Не проверено",13f,0xffbca58a.toInt()).apply{setPadding(dp(10),dp(4),dp(10),dp(8))}
+   tile.addView(state);moduleRows[id]=state
+   blocks.addView(tile,LinearLayout.LayoutParams(-1,-2).apply{setMargins(0,dp(4),0,dp(3))})
+  }
+  blocks.addView(label("Журнал проверки",16f))
+  scanTrace=label("Команды и ответы появятся здесь.",11f).apply{setTextIsSelectable(true);background=surface()}
+  blocks.addView(scanTrace)
+ }
+ private fun moduleState(id:String,message:String,color:Int=0xffffc079.toInt()){
+  append("Блок "+id+": "+message)
+  runOnUiThread{moduleRows[id]?.apply{text=message;setTextColor(color)}}
+ }
+ private fun scanStep(step:Int,message:String){runOnUiThread{scanProgress.progress=step;scanText.text=message}}
+ private fun scanCommand(c:String,ms:Long=4500L):String{
+  runOnUiThread{scanText.text="Запрос: "+c;scanTrace.append("\n> "+c)}
+  val result=cmd(c,ms)
+  runOnUiThread{scanTrace.append("\n"+result.take(1200))}
+  return result
+ }
+ private fun startModuleScan(){
+  if(scanning)return
+  if(!ready){Toast.makeText(this,"Сначала подключите ELM327",Toast.LENGTH_LONG).show();return}
+  scanning=true;moduleButton.isEnabled=false;moduleButton.text="Проверка выполняется…"
+  scanProgress.progress=0;scanTrace.text="Начало проверки (только чтение)"
+  moduleRows.values.forEach{it.text="○ Ожидание";it.setTextColor(0xffbca58a.toInt())}
+  task(true){
+   var changedProtocol=false
+   try{
+    scanStep(0,"Проверка зажигания и двигателя")
+    val rpm=pid("0C")
+    check(rpm!=null && rpm.size>=2 && rpm[0]==0 && rpm[1]==0){"Заглушите двигатель, оставьте зажигание включённым"}
+    val version=scanCommand("ATI");val protocol=scanCommand("ATDP");val ignition=scanCommand("ATIGN")
+    moduleState("ELM","✓ "+version+" • "+protocol+" • зажигание "+ignition,0xff7ade58.toInt())
+    scanStep(1,"Чтение двигателя")
+    val raw=scanCommand("03");decodeErrors(raw)
+    val stored=dtcCodes(raw,"43")
+    val pendingRaw=scanCommand("07");val pending=decodePending(pendingRaw)
+    val info=ecuInfo()
+    moduleState("DME",if(stored==null)"Нет подтверждённого ответа Mode 03" else "✓ Ответ получен. Сохранённые: "+stored.size+"\n"+stored.joinToString("\n"){it+" — "+dtcDescription(it)}+"\nОжидающие: "+pending+"\n"+info,if(stored==null)0xffffa55c.toInt() else 0xff7ade58.toInt())
+    scanStep(2,"Проверка адресного доступа ABS / DSC")
+    // The E46 MK60 uses a BMW-specific KWP frame B8 29 F1 02 1A 80.
+    // ELM ISO-9141 mode preserves the fixed three-byte header and adds
+    // the additive checksum. This is an EXPERIMENTAL read-identification
+    // probe, not DS2 or a confirmed fault memory read.
+    moduleState("ABS","… Настройка адресного запроса MK60 (эксперимент)")
+    changedProtocol=true;ready=false
+    val setup=listOf("ATPC","ATTP3","ATIB96","ATSW00","ATH1","ATAL","ATSHB829F1","ATSRF1","ATST96","ATBI")
+    val failed=setup.firstOrNull{!scanCommand(it).lines().any{line->line.trim().equals("OK",true)}}
+    if(failed!=null){
+     moduleState("ABS","! Не отправлено: адаптер не принял "+failed,0xffffa55c.toInt())
+    }else{
+     moduleState("ABS","… Отправка запроса идентификации 1A 80, адрес 29")
+     val answer=scanCommand("021A80",6500L)
+     val frames=answer.uppercase().lines().map{it.trim().replace(Regex("\\s+"),"")}.filter{it.matches(Regex("[0-9A-F]+"))&&it.length%2==0}.map{it.chunked(2).map{b->b.toInt(16)}}
+     // Require actual addressed frame + length + additive checksum.
+     val matched=frames.firstOrNull{f->f.size>=6 && f[0]==0xB8 && f[1]==0xF1 && f[2]==0x29 && f[3]+5==f.size && (f.dropLast(1).sum() and 255)==f.last() && (f[4]==0x5A || (f[4]==0x7F && f.getOrNull(5)==0x1A))}
+     if(matched!=null){
+      val confirmed=matched[4]==0x5A && matched.getOrNull(5)==0x80
+      moduleState("ABS",if(confirmed)"✓ Блок ответил на идентификацию. Ошибки пока не прочитаны.\n"+answer else "! Адресный ответ получен, идентификация не подтверждена.\n"+answer,if(confirmed)0xff7ade58.toInt() else 0xffffa55c.toInt())
+     }else moduleState("ABS","! Запрос отправлен, достоверного ответа блока нет.\n"+answer.take(300),0xffffa55c.toInt())
+    }
+    scanStep(3,"Проверка возможности DS2")
+    for(id in listOf("SRS","KOMBI","IHKA","LCM","GM","EWS"))moduleState(id,"○ Не опрошен: стандартный ELM327 не передаёт BMW DS2. Нужен совместимый K-Line интерфейс.",0xffbca58a.toInt())
+   }catch(e:Exception){
+    append("Проверка прервана: "+e.message)
+    runOnUiThread{scanTrace.append("\nПроверка прервана: "+e.message);moduleRows.values.filter{it.text.toString().startsWith("○ Ожидание")||it.text.toString().startsWith("…")}.forEach{it.text="○ Не проверено: проверка прервана"}}
+   }finally{
+    if(changedProtocol && socket!=null){
+     scanStep(3,"Восстановление стандартного OBD-II")
+     try{
+      for(c in listOf("ATZ","ATE0","ATL0","ATS1","ATH0","ATSP0"))scanCommand(c,8000L)
+      val reply=scanCommand("0100",20000L)
+      check(reply.uppercase().lines().any{it.replace(" ","").trim().startsWith("4100")}){"Двигатель не ответил после восстановления"}
+      protocolDescription=scanCommand("ATDP").lines().firstOrNull{it.isNotBlank()}.orEmpty()
+      discoverPids();ready=true
+      runOnUiThread{status.text="● ELM327 подключён";status.setTextColor(0xff80e044.toInt());protocolStatus.text="▦  "+protocolDescription;connectButton.visibility=View.GONE;cockpitView.connection(true)}
+     }catch(e:Exception){ready=false;try{socket?.close()}catch(_:Exception){};socket=null;append("Ошибка восстановления OBD-II: "+e.message)}
+    }
+    scanning=false
+    runOnUiThread{
+     if(!ready){status.text="Нет связи";connectButton.visibility=View.VISIBLE;cockpitView.clear()}
+     scanProgress.progress=4;scanText.text=if(ready)"Проверка завершена. Результаты ниже." else "Проверка завершена / связь потеряна. Подключите ELM327 снова."
+     moduleButton.isEnabled=true;moduleButton.text="Проверить блоки"
+    }
+   }
+  }
+ }
  private fun readiness():String {
   val raw=cmd("0101");val hex=raw.uppercase().lines().map{it.replace(" ","").trim()}.firstOrNull{it.startsWith("4101") && it.length>=12 && it.matches(Regex("[0-9A-F]+"))} ?: return "Нет подтверждённого ответа PID 01"
   val a=hex.substring(4,6).toInt(16);val b=hex.substring(6,8).toInt(16);val c=hex.substring(8,10).toInt(16);val d=hex.substring(10,12).toInt(16)
@@ -175,17 +308,36 @@ class MainActivity : Activity() {
  }
  private fun ecuInfo():String {
   val out=mutableListOf("Протокол: "+protocolDescription,"Адаптер: "+cmd("ATI"))
+  val capability=cmd("0900")
+  val mask=capability.uppercase().lines().map{it.replace(" ","").trim()}.firstOrNull{it.startsWith("490001") && it.length>=14}?.substring(6,14)?.toLongOrNull(16)
   for((pid,name) in listOf("02" to "VIN","04" to "Калибровка","0A" to "Имя ЭБУ")){
+   val number=pid.toInt(16)
+   if(mask!=null && mask and (1L shl (32-number))==0L){out.add(name+": не заявлено в Mode 09");continue}
    val raw=cmd("09"+pid);val prefix="49"+pid
-   val chunks=raw.uppercase().lines().map{it.replace(" ","").trim()}.filter{it.startsWith(prefix)&&it.length>=6&&it.matches(Regex("[0-9A-F]+"))}.sortedBy{it.substring(4,6)}
-   val decoded=chunks.joinToString(""){line->line.drop(6).chunked(2).mapNotNull{it.toIntOrNull(16)}.filter{it in 32..126}.map{it.toChar()}.joinToString("")}.trim()
-   out.add(name+": "+if(pid=="02" && !decoded.matches(Regex("[A-HJ-NPR-Z0-9]{17}")) || decoded.isBlank())"не получено / не поддерживается" else decoded)
+   val chunks=raw.uppercase().lines().map{it.replace(" ","").trim()}.filter{it.startsWith(prefix)&&it.length>=6&&it.length%2==0&&it.matches(Regex("[0-9A-F]+"))}.distinct().sortedBy{it.substring(4,6)}
+   // Calibration IDs can contain several NUL-delimited strings.
+   val decoded=chunks.joinToString(""){line->line.drop(6).chunked(2).mapNotNull{it.toIntOrNull(16)}.map{if(it==0)' ' else if(it in 32..126)it.toChar() else ' '}.joinToString("")}.trim().replace(Regex(" +")," ")
+   out.add(name+": "+if((pid=="02" && !decoded.matches(Regex("[A-HJ-NPR-Z0-9]{17}"))) || decoded.isBlank())"не получено / не поддерживается" else decoded)
   };return out.joinToString("\n")
  }
- private fun decodePending(raw:String):String {
+ private fun dtcCodes(raw:String,service:String):Set<String>?{
   val codes=linkedSetOf<String>();var valid=false
-  for(line in raw.uppercase().lines()){val clean=line.replace(" ","").trim();if(!clean.startsWith("47") || !clean.matches(Regex("[0-9A-F]+")) || clean.length%2!=0)continue;valid=true;val bytes=clean.drop(2).chunked(2).mapNotNull{it.toIntOrNull(16)};for(i in 0 until bytes.size-1 step 2){val a=bytes[i];val b=bytes[i+1];if(a==0 && b==0)continue;codes.add("PCBU"[a shr 6].toString()+((a shr 4) and 3).toString()+(a and 15).toString(16).uppercase()+b.toString(16).padStart(2,'0').uppercase())}}
-  return if(!valid)"Нет подтверждённого ответа Mode 07" else if(codes.isEmpty())"Ожидающих кодов нет" else codes.joinToString("\n")
+  for(line in raw.uppercase().lines()){
+   val clean=line.trim().replace(Regex("\\s+"),"")
+   if(!clean.startsWith(service)||!clean.matches(Regex("[0-9A-F]+"))||(clean.length-2)%4!=0)continue
+   valid=true
+   val bytes=clean.drop(2).chunked(2).map{it.toInt(16)}
+   for(i in 0 until bytes.size-1 step 2){
+    val a=bytes[i];val b=bytes[i+1];if(a==0&&b==0)continue
+    codes.add("PCBU"[a shr 6].toString()+((a shr 4) and 3)+(a and 15).toString(16).uppercase()+b.toString(16).padStart(2,'0').uppercase())
+   }
+  }
+  return if(valid)codes else null
+ }
+ private fun decodePending(raw:String):String {
+  val codes=dtcCodes(raw,"47")
+  val result=if(codes==null)"Нет подтверждённого ответа Mode 07" else if(codes.isEmpty())"Ожидающих кодов нет" else codes.joinToString("\n"){it+" — "+dtcDescription(it)}
+  append(result);return result
  }
  private fun freezeFrame():String {
   val lines=mutableListOf<String>()
@@ -195,7 +347,13 @@ class MainActivity : Activity() {
    if(a!=null){val value=when(code){"05"->"${a-40} °C";"0C"->if(b!=null)"${(a*256+b)/4} об/мин" else "—";"0D"->"$a км/ч";"04"->String.format(java.util.Locale.US,"%.1f %%",a*100.0/255);else->String.format(java.util.Locale.US,"%+.1f %%",(a-128)*100.0/128)};lines.add("$name: $value")}
   };return if(lines.isEmpty())"Стоп-кадр не получен или не поддерживается" else lines.joinToString("\n")
  }
- private fun decodeErrors(r:String){ val codes=linkedSetOf<String>(); var valid=false; for(line in r.uppercase().lines()){ val clean=line.trim().replace(" ",""); if(!clean.startsWith("43") || !clean.matches(Regex("[0-9A-F]+")) || clean.length%2!=0) continue; valid=true; val bytes=clean.drop(2).chunked(2).mapNotNull{it.toIntOrNull(16)}; for(i in 0 until bytes.size-1 step 2){val a=bytes[i]; val b=bytes[i+1]; if(a==0 && b==0) continue; codes.add("PCBU"[a shr 6].toString()+((a shr 4) and 3).toString()+(a and 15).toString(16).uppercase()+b.toString(16).padStart(2,'0').uppercase()) } }; val dict=mapOf("P0300" to "Множественные пропуски зажигания","P0301" to "Пропуски цилиндра 1","P0302" to "Пропуски цилиндра 2","P0303" to "Пропуски цилиндра 3","P0304" to "Пропуски цилиндра 4","P0305" to "Пропуски цилиндра 5","P0306" to "Пропуски цилиндра 6","P0101" to "Диапазон сигнала ДМРВ","P0128" to "Температура ниже регулируемой термостатом","P0420" to "Эффективность катализатора, банк 1","P0430" to "Эффективность катализатора, банк 2","P0172" to "Богатая смесь, банк 1","P0175" to "Богатая смесь, банк 2","P0442" to "Малая утечка EVAP","P0455" to "Большая утечка EVAP","P1347" to "Пропуски цилиндра 3 с отключением топлива (BMW)","P1343" to "Пропуски цилиндра 1 с отключением топлива (BMW)","P0171" to "Бедная смесь, банк 1","P0174" to "Бедная смесь, банк 2","P0160" to "Нет активности датчика кислорода, банк 2 датчик 2","P0161" to "Цепь нагревателя, банк 2 датчик 2"); val result=if(!valid) "Нет подтверждённого ответа ECU" else if(codes.isEmpty()) "Сохранённых кодов OBD-II нет" else codes.joinToString("\n\n"){it+" — "+(dict[it] ?: "Расшифровка пока отсутствует")}; append(result); runOnUiThread{faults.text=result;count.text=if(valid) "Ошибки двигателя: "+codes.size else "Ошибки: нет ответа"} }
+ private val dtcDictionary=mapOf("P0300" to "Множественные пропуски зажигания","P0301" to "Пропуски цилиндра 1","P0302" to "Пропуски цилиндра 2","P0303" to "Пропуски цилиндра 3","P0304" to "Пропуски цилиндра 4","P0305" to "Пропуски цилиндра 5","P0306" to "Пропуски цилиндра 6","P0101" to "Диапазон сигнала ДМРВ","P0128" to "Температура ниже регулируемой термостатом","P0420" to "Эффективность катализатора, банк 1","P0430" to "Эффективность катализатора, банк 2","P0172" to "Богатая смесь, банк 1","P0175" to "Богатая смесь, банк 2","P0442" to "Малая утечка EVAP","P0455" to "Большая утечка EVAP","P1347" to "Пропуски цилиндра 3 с отключением топлива (BMW)","P1343" to "Пропуски цилиндра 1 с отключением топлива (BMW)","P0171" to "Бедная смесь, банк 1","P0174" to "Бедная смесь, банк 2","P0160" to "Нет активности датчика кислорода, банк 2 датчик 2","P0161" to "Цепь нагревателя, банк 2 датчик 2")
+ private fun dtcDescription(code:String)=dtcDictionary[code] ?: "Расшифровка пока отсутствует"
+ private fun decodeErrors(r:String){
+  val codes=dtcCodes(r,"43")
+  val result=if(codes==null)"Нет подтверждённого ответа ECU" else if(codes.isEmpty())"Сохранённых кодов OBD-II нет" else codes.joinToString("\n\n"){it+" — "+dtcDescription(it)}
+  append(result);runOnUiThread{faults.text=result;count.text=if(codes!=null)"Ошибки двигателя: "+codes.size else "Ошибки: нет ответа"}
+ }
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){super.onActivityResult(requestCode,resultCode,data); if(requestCode==22 && resultCode==RESULT_OK){try{data?.data?.let{contentResolver.openOutputStream(it)?.use{out->out.write(journal.toString().toByteArray())}}}catch(e:Exception){append("Ошибка сохранения: "+e.message)}}}
- override fun onDestroy(){live=false; ready=false; try{socket?.close()}catch(_:Exception){}; worker.shutdownNow(); super.onDestroy()}
+ override fun onDestroy(){reconnectAllowed=false;handler.removeCallbacks(retryConnection);live=false; ready=false; try{socket?.close()}catch(_:Exception){}; worker.shutdownNow(); super.onDestroy()}
 }
