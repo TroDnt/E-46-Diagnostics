@@ -85,6 +85,7 @@ class CockpitView(context: Context): View(context) {
    "battery"->{color(ink);p.style=Paint.Style.STROKE;p.strokeWidth=2f;c.drawRoundRect(2f,6f,22f,20f,2f,2f,p);p.style=Paint.Style.FILL;line(c,7f,3f,10f,3f);line(c,15f,3f,18f,3f);line(c,6f,12f,12f,12f);line(c,9f,9f,9f,15f);line(c,16f,12f,20f,12f)}
    "throttle"->{arc(c,12f,12f,10f,0f,360f,ink,2f);line(c,5f,19f,19f,5f,ink,2.5f);arc(c,12f,12f,2f,0f,360f,ink,2f)}
    "air"->{for(i in 0..2){val yy=6f+i*6;arc(c,8f,yy,5f,200f,160f,ink,1.7f);line(c,12f,yy,21f,yy,ink,1.7f)}}
+   "lambda"->{line(c,3f,18f,7f,18f);line(c,7f,18f,10f,5f);line(c,10f,5f,14f,21f);line(c,14f,21f,17f,8f);line(c,17f,8f,21f,8f)}
    "pressure"->{arc(c,12f,13f,9f,185f,170f,ink,2f);line(c,12f,13f,17f,8f,ink,2f);arc(c,12f,13f,2f,0f,360f,ink,2f)}
    "fuel"->{color(ink);p.style=Paint.Style.STROKE;p.strokeWidth=2f;c.drawRect(4f,4f,14f,22f,p);p.style=Paint.Style.FILL;line(c,4f,8f,14f,8f);line(c,14f,10f,20f,13f);line(c,20f,13f,20f,20f)}
   }
@@ -232,11 +233,11 @@ class CockpitView(context: Context): View(context) {
  }
  override fun onTouchEvent(e:android.view.MotionEvent):Boolean{
   if(e.action==android.view.MotionEvent.ACTION_DOWN)return true
-  if(e.action==android.view.MotionEvent.ACTION_UP){val x=e.x*W/width;val y=e.y*W/width;val key=when{y<166f->if(x<229f)"Обороты" else if(y<77f)"Скорость" else "ДМРВ";y in 172f..250f->if(x<120f)"ОЖ" else if(x<240f)"Напряжение" else "Дроссель";y in 257f..327f->if(x<180f)"Воздух" else "Давление";else->null};if(key!=null){if(history[key].isNullOrEmpty())android.widget.Toast.makeText(context,"Нет данных: "+key,android.widget.Toast.LENGTH_SHORT).show() else showGraph(key)}else if(y in 334f..375f){android.app.AlertDialog.Builder(context).setTitle("Топливные коррекции").setMessage("STFT — текущая коррекция смеси. LTFT — накопленная адаптация. Положительные значения означают добавление топлива, отрицательные — уменьшение. Оценивать следует на прогретом двигателе в замкнутом контуре.").setPositiveButton("Закрыть",null).show()};performClick();return true};return true
+  if(e.action==android.view.MotionEvent.ACTION_UP){val x=e.x*W/width;val y=e.y*W/width;val key=when{y<166f->if(x<229f)"Обороты" else if(y<77f)"Скорость" else "ДМРВ";y in 172f..250f->if(x<120f)"ОЖ" else if(x<240f)"Напряжение" else "Дроссель";y in 257f..327f->if(x<180f)"Воздух" else if(x<289f)"Лямбда B1S1 (В)" else "Лямбда B2S1 (В)";else->null};if(key!=null){if(history[key].isNullOrEmpty())android.widget.Toast.makeText(context,"Нет данных: "+key,android.widget.Toast.LENGTH_SHORT).show() else showGraph(key)}else if(y in 334f..375f){android.app.AlertDialog.Builder(context).setTitle("Топливные коррекции").setMessage("STFT — текущая коррекция смеси. LTFT — накопленная адаптация. Положительные значения означают добавление топлива, отрицательные — уменьшение. Оценивать следует на прогретом двигателе в замкнутом контуре.").setPositiveButton("Закрыть",null).show()};performClick();return true};return true
  }
  override fun performClick():Boolean{super.performClick();return true}
  override fun onDraw(c:Canvas){
-  super.onDraw(c);updateNeedle();val sx=width/W;c.save();c.scale(sx,sx)
+  super.onDraw(c);updateNeedle();onActivity?.invoke(connected && received>0L && SystemClock.uptimeMillis()-received<5000L);val sx=width/W;c.save();c.scale(sx,sx)
   // Hero: 2:1 tachometer and twin right-side instruments.
   tach(c)
   card(c,231f,5f,127f,68f,"Скорость","Скорость","speed")
@@ -245,7 +246,17 @@ class CockpitView(context: Context): View(context) {
   card(c,123f,172f,114f,78f,"Напряжение","Напряжение","battery",true)
   card(c,244f,172f,114f,78f,"Дроссель","Дроссель","throttle",true)
   card(c,2f,257f,175f,70f,"Воздух","Темп. воздуха","air")
-  card(c,184f,257f,174f,70f,"Давление","Давление во впуске","pressure")
+  rr(c,184f,257f,174f,70f,11f)
+  glyph(c,"lambda",195f,271f,27f)
+  fittedText(c,"Лямбды до кат. (В)",230f,273f,121f,12f,soft)
+  val lambdaKeys=listOf("Лямбда B1S1 (В)","Лямбда B2S1 (В)")
+  for(i in 0..1){
+   val key=lambdaKeys[i]
+   val v=if(connected && SystemClock.uptimeMillis()-(metricUpdated[key]?:0L)<30000L)values[key]?:"—" else "—"
+   val x=230f+i*63f
+   fittedText(c,if(i==0)"B1S1" else "B2S1",x,290f,59f,10f,soft)
+   fittedText(c,v.replace(" В",""),x,310f,59f,18f,ink,true)
+  }
   // Reference-style fuel trims: independent framed table beneath its title.
   rr(c,2f,334f,356f,154f,13f)
   glyph(c,"fuel",14f,342f,26f)
