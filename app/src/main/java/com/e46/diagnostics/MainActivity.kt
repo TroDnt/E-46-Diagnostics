@@ -2,6 +2,10 @@ package com.e46.diagnostics
 import android.Manifest
 import android.app.*
 import android.bluetooth.*
+import android.hardware.usb.UsbManager
+import android.hardware.usb.UsbDevice
+import com.hoho.android.usbserial.driver.FtdiSerialDriver
+import com.hoho.android.usbserial.driver.UsbSerialProber
 import android.content.*
 import android.content.pm.PackageManager
 import android.os.*
@@ -43,6 +47,15 @@ class MainActivity : Activity() {
  @Volatile private var reconnectAllowed=false
  @Volatile private var lastDevice:BluetoothDevice?=null
  private val retryConnection=Runnable{if(active && reconnectAllowed && !ready && !scanning){lastDevice?.let{connect(it,true)}}}
+ private val usbPermissionAction="com.e46.diagnostics.USB_PERMISSION"
+ private var pendingUsb:UsbDevice?=null
+ private var usbReceiverRegistered=false
+ private val usbReceiver=object:BroadcastReceiver(){override fun onReceive(context:Context,intent:Intent){
+  if(intent.action!=usbPermissionAction)return
+  val device=pendingUsb?:return;pendingUsb=null
+  val manager=getSystemService(UsbManager::class.java)
+  if(manager.hasPermission(device))startUsbModuleScan(device) else Toast.makeText(this@MainActivity,"Доступ к USB не предоставлен",Toast.LENGTH_LONG).show()
+ }}
  private lateinit var moduleButton:Button
  private lateinit var scanProgress:ProgressBar
  private lateinit var scanText:TextView
@@ -60,6 +73,8 @@ class MainActivity : Activity() {
  window.statusBarColor=0xff050403.toInt();window.navigationBarColor=0xff050403.toInt()
  val root=panel().apply{setBackgroundColor(0xff050403.toInt());setPadding(dp(10),dp(6),dp(10),dp(6))}
  setContentView(root)
+ if(Build.VERSION.SDK_INT>=33)registerReceiver(usbReceiver,IntentFilter(usbPermissionAction),Context.RECEIVER_NOT_EXPORTED) else registerReceiver(usbReceiver,IntentFilter(usbPermissionAction))
+ usbReceiverRegistered=true
  window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
  root.setOnApplyWindowInsetsListener { view, insets ->
   val topInset=if(Build.VERSION.SDK_INT>=30) insets.getInsets(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()).top else insets.systemWindowInsetTop
@@ -201,13 +216,13 @@ class MainActivity : Activity() {
  }
  private fun buildModulesPage(blocks:LinearLayout){
   blocks.addView(label("Диагностика блоков BMW",22f).apply{setTypeface(null,Typeface.BOLD)})
-  blocks.addView(label("Включите зажигание, двигатель заглушите. Проверка только чтения. Ничего не кодирует и не сбрасывает.",13f))
+  blocks.addView(label("Включите зажигание, двигатель заглушите. Только чтение. Bluetooth ELM327 — OBD-II и эксперимент ABS; USB K+DCAN (FTDI) — BMW DS2.",13f))
   moduleButton=Button(this).apply{text="Проверить блоки";isAllCaps=false;setTextColor(-1);backgroundTintList=android.content.res.ColorStateList.valueOf(0xff784615.toInt());setOnClickListener{startModuleScan()}}
   blocks.addView(moduleButton)
   scanProgress=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal).apply{max=4;progress=0;progressTintList=android.content.res.ColorStateList.valueOf(0xffffa43b.toInt())}
   blocks.addView(scanProgress,LinearLayout.LayoutParams(-1,dp(9)))
   scanText=label("Готов к проверке",14f);blocks.addView(scanText)
-  for((id,name) in listOf("ELM" to "ELM327 • интерфейс","DME" to "DME • двигатель","ABS" to "ABS / DSC • тормоза","SRS" to "MRS / SRS • подушки","KOMBI" to "KOMBI • приборная панель","IHKA" to "IHKA • климат","LCM" to "LCM / LSZ • свет","GM" to "GM / ZKE • кузов","EWS" to "EWS • иммобилайзер")){
+  for((id,name) in listOf("ELM" to "Интерфейс • ELM327 / K+DCAN","DME" to "DME • двигатель","ABS" to "ABS / DSC • тормоза","SRS" to "MRS / SRS • подушки","KOMBI" to "KOMBI • приборная панель","IHKA" to "IHKA • климат","LCM" to "LCM / LSZ • свет","GM" to "GM / ZKE • кузов","EWS" to "EWS • иммобилайзер")){
    val tile=panel().apply{background=surface(0xff0d0906.toInt(),0xff67401e.toInt(),10)}
    tile.addView(label(name,16f,0xffffc079.toInt()).apply{setTypeface(null,Typeface.BOLD);setPadding(dp(10),dp(7),dp(10),0)})
    val state=label("○ Не проверено",13f,0xffbca58a.toInt()).apply{setPadding(dp(10),dp(4),dp(10),dp(8))}
@@ -231,7 +246,18 @@ class MainActivity : Activity() {
  }
  private fun startModuleScan(){
   if(scanning)return
-  if(!ready){Toast.makeText(this,"Сначала подключите ELM327",Toast.LENGTH_LONG).show();return}
+  if(!ready){
+   val manager=getSystemService(UsbManager::class.java)
+   val cable=UsbSerialProber.getDefaultProber().findAllDrivers(manager).firstOrNull{it is FtdiSerialDriver && it.device.vendorId==0x0403}
+   if(cable==null){Toast.makeText(this,"Подключите ELM327 или USB K+DCAN (FTDI) через OTG",Toast.LENGTH_LONG).show();return}
+   AlertDialog.Builder(this).setTitle("BMW DS2 через USB").setMessage("Убедитесь, что это автомобильный кабель K+DCAN/KKL с поддержкой обеих диагностических K-линий E46, зажигание включено, двигатель заглушен. Только чтение идентификации и памяти неисправностей.").setNegativeButton("Отмена",null).setPositiveButton("Проверить"){_,_->
+    if(manager.hasPermission(cable.device))startUsbModuleScan(cable.device) else {
+     pendingUsb=cable.device
+     manager.requestPermission(cable.device,PendingIntent.getBroadcast(this,0,Intent(usbPermissionAction).setPackage(packageName),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+    }
+   }.show();return
+  }
+  scanProgress.max=4
   scanning=true;moduleButton.isEnabled=false;moduleButton.text="Проверка выполняется…"
   scanProgress.progress=0;scanTrace.text="Начало проверки (только чтение)"
   moduleRows.values.forEach{it.text="○ Ожидание";it.setTextColor(0xffbca58a.toInt())}
@@ -297,6 +323,52 @@ class MainActivity : Activity() {
    }
   }
  }
+ private fun startUsbModuleScan(device:UsbDevice){
+  if(scanning||ready)return
+  reconnectAllowed=false;handler.removeCallbacks(retryConnection)
+  scanning=true;moduleButton.isEnabled=false;moduleButton.text="Проверка DS2…";scanProgress.max=9;scanProgress.progress=0
+  scanTrace.text="USB DS2 • 9600, 8E1, только чтение"
+  moduleRows.values.forEach{it.text="○ Ожидание";it.setTextColor(0xffbca58a.toInt())}
+  task(true){
+   var completed=0
+   try{
+    val manager=getSystemService(UsbManager::class.java)
+    val driver=UsbSerialProber.getDefaultProber().probeDevice(device) as? FtdiSerialDriver ?: error("Не найден FTDI")
+    val port=driver.ports.firstOrNull()?:error("Нет последовательного порта")
+    val connection=manager.openDevice(device)?:error("Нет доступа к USB")
+    try{
+     port.open(connection)
+     port.setParameters(9600,8,com.hoho.android.usbserial.driver.UsbSerialPort.STOPBITS_1,com.hoho.android.usbserial.driver.UsbSerialPort.PARITY_EVEN)
+     val ds2=Ds2Reader(port){line->append(line);runOnUiThread{scanTrace.append("\n"+line)}}
+     moduleState("ELM","✓ USB FTDI открыт. BMW DS2, 9600 8E1",0xff7ade58.toInt())
+     completed=1;scanStep(completed,"Интерфейс открыт")
+     for((id,address) in listOf("DME" to 0x12,"ABS" to 0x56,"SRS" to 0xA4,"KOMBI" to 0x80,"IHKA" to 0x5B,"LCM" to 0xD0,"GM" to 0x00,"EWS" to 0x44)){
+      val hex=String.format(java.util.Locale.US,"%02X",address)
+      moduleState(id,"… Запрос DS2 IDENT, адрес "+hex)
+      scanStep(completed,"Чтение "+id+" ("+hex+")")
+      val ident=ds2.request(address,0x00)
+      if(ident==null){
+       moduleState(id,"! Отправлено, ответа DS2 нет. Возможен другой протокол или недоступная линия.",0xffffa55c.toInt())
+      }else if(ident[2].toInt() and 255 !=0xA0){
+       moduleState(id,"! Блок ответил, IDENT отклонён. "+ds2.hex(ident),0xffffa55c.toInt())
+      }else{
+       moduleState(id,"✓ Идентификация: "+ds2.hex(ident)+"\n… Чтение памяти неисправностей")
+       val memory=ds2.request(address,0x04)
+       if(memory!=null && (memory[2].toInt() and 255)==0xA0){
+        moduleState(id,"✓ Идентификация: "+ds2.hex(ident)+"\nПамять ошибок получена (сырые BMW-данные, расшифровка зависит от версии блока):\n"+ds2.hex(memory),0xff7ade58.toInt())
+       }else moduleState(id,"✓ IDENT: "+ds2.hex(ident)+"\nПамять ошибок не подтверждена: "+(memory?.let{ds2.hex(it)}?:"нет ответа"),0xffffa55c.toInt())
+      }
+      completed++;scanStep(completed,"Проверено "+completed+" из 9")
+     }
+    }finally{try{port.close()}catch(_:Exception){};connection.close()}
+   }catch(e:Exception){
+    append("USB DS2: "+e.message);runOnUiThread{scanTrace.append("\nОшибка USB: "+e.message);moduleRows.values.filter{it.text.toString().startsWith("○ Ожидание")||it.text.toString().startsWith("…")}.forEach{it.text="○ Проверка прервана"}}
+   }finally{
+    scanning=false
+    runOnUiThread{moduleButton.isEnabled=true;moduleButton.text="Проверить блоки";scanText.text=if(completed==9)"DS2: проверка завершена" else "DS2: проверка прервана ("+completed+"/9)"}
+   }
+  }
+ }
  private fun readiness():String {
   val raw=cmd("0101");val hex=raw.uppercase().lines().map{it.replace(" ","").trim()}.firstOrNull{it.startsWith("4101") && it.length>=12 && it.matches(Regex("[0-9A-F]+"))} ?: return "Нет подтверждённого ответа PID 01"
   val a=hex.substring(4,6).toInt(16);val b=hex.substring(6,8).toInt(16);val c=hex.substring(8,10).toInt(16);val d=hex.substring(10,12).toInt(16)
@@ -355,5 +427,5 @@ class MainActivity : Activity() {
   append(result);runOnUiThread{faults.text=result;count.text=if(codes!=null)"Ошибки двигателя: "+codes.size else "Ошибки: нет ответа"}
  }
  override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){super.onActivityResult(requestCode,resultCode,data); if(requestCode==22 && resultCode==RESULT_OK){try{data?.data?.let{contentResolver.openOutputStream(it)?.use{out->out.write(journal.toString().toByteArray())}}}catch(e:Exception){append("Ошибка сохранения: "+e.message)}}}
- override fun onDestroy(){reconnectAllowed=false;handler.removeCallbacks(retryConnection);live=false; ready=false; try{socket?.close()}catch(_:Exception){}; worker.shutdownNow(); super.onDestroy()}
+ override fun onDestroy(){if(usbReceiverRegistered){try{unregisterReceiver(usbReceiver)}catch(_:Exception){};usbReceiverRegistered=false};reconnectAllowed=false;handler.removeCallbacks(retryConnection);live=false; ready=false; try{socket?.close()}catch(_:Exception){}; worker.shutdownNow(); super.onDestroy()}
 }
